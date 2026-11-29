@@ -60,9 +60,14 @@ spec:
       configMaps:
         - authentik-lan-autologin  # lan-autologin.yaml
     server:
-      autoscaling:
-        enabled: true
-        minReplicas: 2
+      # Two fixed replicas. The HPA that was here targeted CPU utilisation but
+      # the pods had no CPU request, so it read <unknown> and never scaled.
+      # 7-day peak on 2026-11-29: 0.09 cores and 723Mi per pod.
+      replicas: 2
+      resources:
+        requests:
+          cpu: 100m
+          memory: 640Mi
       metrics:
         prometheus:
           serviceMonitor:
@@ -117,6 +122,9 @@ spec:
           - sso.${SECRET_DOMAIN}
         https: false
     worker:
-      autoscaling:
-        enabled: true
-        minReplicas: 2
+      # Fixed replicas, as for the server. 7-day peak: 0.08 cores, 329Mi.
+      replicas: 2
+      resources:
+        requests:
+          cpu: 100m
+          memory: 320Mi

@@ -25,7 +25,8 @@ kubectl -n network exec deploy/crowdsec-agent -c crowdsec-agent -- cscli metrics
 ## Status: enforcing (since 2026-10-20)
 
 A decision in LAPI (a ban of 4h, plus 4h for each earlier decision on that
-address in the last 7 days; `config."profiles.yaml"` in `app/helmrelease.yaml`)
+address in the last 7 days, up to 24h; `config."profiles.yaml"` in
+`app/helmrelease.yaml`)
 now blocks that address on every `envoy-external` route with a 403. Decisions come from the scenarios below
 and, since 2026-10-25, from CrowdSec's community blocklist (origin `CAPI`
 in `cscli decisions list`; see "Central API" below).

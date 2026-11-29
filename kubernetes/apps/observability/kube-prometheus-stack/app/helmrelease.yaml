@@ -227,9 +227,9 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 2Gi
-          limits:
             memory: 4Gi
+          limits:
+            memory: 6Gi
         replicaExternalLabelName: __replica__
         ruleSelectorNilUsesHelmValues: false
         serviceMonitorSelectorNilUsesHelmValues: false

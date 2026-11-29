@@ -405,15 +405,13 @@ spec:
       - vonage-status-panel
       # Pinned as "id@version": preinstall_sync splits entries on commas AND
       # spaces, so the old "id version" form would become two plugin ids
-      # ("0.33.1" being one) and fail startup. Renovate bumps it from the
-      # GitHub releases of VictoriaMetrics/victorialogs-datasource
-      # (customManagers.json5). Grafana installs from the grafana.com
-      # catalog, which can trail a GitHub release by hours; if a bump fails
-      # to install, check
-      # https://grafana.com/api/plugins/victoriametrics-logs-datasource/versions.
-      # 0.33.1 is in the catalog (2026-10-16), adds Drilldown and needs
-      # Grafana >=10.4.
-      - victoriametrics-logs-datasource@0.35.0
+      # ("0.33.1" being one) and fail startup. Grafana installs from the
+      # grafana.com catalog, and a version missing there fails startup, so
+      # Renovate reads the catalog itself (custom.grafana-plugins in
+      # .github/renovate/grafanaDashboards.json5), not the GitHub releases,
+      # which the catalog trails by days (0.34.0: 4 days). Catalog list:
+      # https://grafana.com/api/plugins/victoriametrics-logs-datasource/versions
+      - victoriametrics-logs-datasource@0.34.0
     serviceMonitor:
       enabled: true
       metricRelabelings:

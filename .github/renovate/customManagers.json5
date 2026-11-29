@@ -74,18 +74,18 @@
       // Grafana plugins pinned as "<plugin-id>@<version>" in the grafana
       // chart's `plugins:` list (Grafana's preinstall_sync format). The
       // annotated manager above cannot read it (no ":" or "=" before the
-      // version). The plugin id and the GitHub repo differ, so this matches
-      // the one plugin by id; tags are v-prefixed:
+      // version). Versions come from the grafana.com catalog
+      // (custom.grafana-plugins, grafanaDashboards.json5), because a GitHub
+      // release that the catalog does not list yet fails Grafana's startup:
       //   - victoriametrics-logs-datasource@0.33.1
       "customType": "regex",
       "description": ["Grafana VictoriaLogs datasource plugin version"],
       "fileMatch": ["(^|/)kubernetes/apps/observability/grafana/app/helmrelease\\.yaml$"],
       "matchStrings": [
-        "-\\s+victoriametrics-logs-datasource@(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+        "-\\s+(?<depName>victoriametrics-logs-datasource)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"
       ],
-      "depNameTemplate": "VictoriaMetrics/victorialogs-datasource",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
+      "datasourceTemplate": "custom.grafana-plugins",
+      "versioningTemplate": "semver"
     },
     {
       // Image volumes (a pod volume's image.reference) pin an image as one

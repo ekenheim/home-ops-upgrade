@@ -97,9 +97,9 @@ spec:
     resources:
       requests:
         cpu: 23m
-        memory: 192Mi
+        memory: 448Mi
       limits:
-        memory: 512Mi
+        memory: 768Mi
     admin:
       existingSecret: grafana-secret
       passwordKey: adminPass

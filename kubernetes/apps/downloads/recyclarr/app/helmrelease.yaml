@@ -41,6 +41,8 @@ spec:
             envFrom:
             - secretRef:
                 name: recyclarr
+            - secretRef:
+                name: recyclarr-api-key
             resources:
               requests:
                 cpu: 10m

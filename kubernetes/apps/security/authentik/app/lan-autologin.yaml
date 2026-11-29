@@ -1,9 +1,8 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.26.1-standalone-strict/configmap-v1.json
 # Home-network browsers skip sign-in (owner, 2026-10-24): on the way to an
-# application that binds the `lan` user (Grafana, CrowdSec, VictoriaLogs,
-# below), the default authentication flow signs them in as `lan` without
-# asking. Every other application, and every other address, keeps the normal
+# application that binds the `lan` user (Grafana, CrowdSec, below), the
+# default authentication flow signs them in as `lan` without asking. Every other application, and every other address, keeps the normal
 # sign-in. To open another application to the LAN, bind `lan` to it.
 #
 # A browser holding a `lan` session that then opens an admin-only application
@@ -154,9 +153,9 @@ data:
           policy: !KeyOf policy
         attrs: *policy
       # The applications a LAN browser opens without signing in: read-only
-      # views. CrowdSec and VictoriaLogs are otherwise authentik Admins only;
-      # Grafana gives a user outside its groups the Viewer role
-      # (role_attribute_path in observability/grafana).
+      # views. CrowdSec is otherwise authentik Admins only; Grafana gives a
+      # user outside its groups the Viewer role (role_attribute_path in
+      # observability/grafana).
       - model: authentik_policies.policybinding
         identifiers:
           order: 10
@@ -172,3 +171,9 @@ data:
           order: 10
           target: !Find [authentik_core.application, [slug, victoria-logs]]
           user: !KeyOf user
+        # VictoriaLogs is back to authentik Admins only (owner, 2026-11-29):
+        # the logs hold credentials that applications print, such as the
+        # X-Plex-Token in cloudflared's failed-request lines. `absent` deletes
+        # the binding that was here; removing the entry would leave it in
+        # place. Keep this entry so a rebuilt Authentik does not get it back.
+        state: absent

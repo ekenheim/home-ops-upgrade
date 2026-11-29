@@ -111,6 +111,28 @@ spec:
         serviceMonitor:
           enabled: true
     config:
+      # The image's default profile with duration_expr switched on: each
+      # earlier decision LAPI still remembers for an address (7 days, the
+      # alert flush age) adds 4h to its next ban. `duration` stays as the
+      # fallback if the expression fails.
+      profiles.yaml: |
+        name: default_ip_remediation
+        filters:
+          - Alert.Remediation == true && Alert.GetScope() == "Ip"
+        decisions:
+          - type: ban
+            duration: 4h
+        duration_expr: Sprintf('%dh', (GetDecisionsCount(Alert.GetValue()) + 1) * 4)
+        on_success: break
+        ---
+        name: default_range_remediation
+        filters:
+          - Alert.Remediation == true && Alert.GetScope() == "Range"
+        decisions:
+          - type: ban
+            duration: 4h
+        duration_expr: Sprintf('%dh', (GetDecisionsCount(Alert.GetValue()) + 1) * 4)
+        on_success: break
       parsers:
         s02-enrich:
           # crowdsecurity/whitelists covers RFC1918 but not Tailscale.

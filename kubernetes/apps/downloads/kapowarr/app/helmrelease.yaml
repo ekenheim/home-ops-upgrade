@@ -91,5 +91,8 @@ spec:
         type: nfs
         server: ${NAS_IP:=temp}
         path: ${SECRET_NFS_DATA:=temp}
+        # Only the Media share, at the path it had under the whole-export
+        # mount this replaces. No root folder is configured yet.
         globalMounts:
-          - path: /media
+          - path: /media/Media
+            subPath: Media

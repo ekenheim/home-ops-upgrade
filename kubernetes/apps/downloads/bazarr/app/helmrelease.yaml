@@ -139,8 +139,11 @@ spec:
         type: nfs
         server: ${NAS_IP:=temp}
         path: ${SECRET_NFS_DATA:=temp}
+        # Only the Media share, at the path Bazarr's path mappings already use
+        # (/data/Media/...). It used to mount the whole NAS export.
         globalMounts:
-        - path: /data
+        - path: /data/Media
+          subPath: Media
       add-ons:
         type: emptyDir
       tmp:

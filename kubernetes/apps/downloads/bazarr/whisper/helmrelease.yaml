@@ -124,12 +124,9 @@ spec:
         existingClaim: *app
         globalMounts:
           - path: /root/.cache/whisper
-      data:
-        type: nfs
-        server: ${NAS_IP:=temp}
-        path: ${SECRET_NFS_DATA:=temp}
-        globalMounts:
-        - path: /data
+      # No NAS mount: Bazarr uploads the audio over HTTP (/asr), so this
+      # root-running container never reads media files. It used to mount the
+      # whole NAS export read-write.
       add-ons:
         type: emptyDir
       tmp:

@@ -104,5 +104,14 @@ spec:
         path: ${SECRET_NFS_DATA:=temp}
         globalMounts:
         - path: /Downloads
-      incomplete:
-        type: emptyDir
+      # The Media share at the same path the arrs see it. SABnzbd's folders
+      # move to /Media/downloads so an import is a rename inside one mount
+      # instead of a copy between two, and so the whole-export /Downloads
+      # mount above can be dropped afterwards (follow-up PR).
+      media:
+        type: nfs
+        server: ${NAS_IP:=temp}
+        path: ${SECRET_NFS_DATA:=temp}
+        globalMounts:
+        - path: /Media
+          subPath: Media

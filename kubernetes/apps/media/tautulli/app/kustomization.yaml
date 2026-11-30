@@ -3,6 +3,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - ./externalsecret.yaml
   - ./helmrelease.yaml
   - ./pvc.yaml
   - ../../../../templates/gatus/internal
@@ -11,5 +12,8 @@ configMapGenerator:
   - name: posterizarr-watcher
     files:
       - posterizarr.py=./scripts/posterizarr.py
+  - name: tautulli-api-key
+    files:
+      - set-api-key.py=./scripts/set-api-key.py
 generatorOptions:
   disableNameSuffixHash: true

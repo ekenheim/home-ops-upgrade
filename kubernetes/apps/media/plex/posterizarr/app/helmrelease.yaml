@@ -49,69 +49,13 @@ spec:
           app:
             image:
               repository: ghcr.io/fscorrupt/posterizarr
-              # Pinned to an existing digest. Upstream deleted the `v3.0.0` tag
-              # and garbage-collected the digest Renovate last pinned (bddcf44),
-              # so helm upgrades hit ImagePullBackOff -> timeout -> rollback to a
-              # crashlooping old release. e13e1a7 is the newest digest still
-              # present in ghcr and is verified healthy with the wrapper below.
-              # Renovate can't resolve the (now-missing) v3.0.0 tag, so it won't
-              # bump this until upstream restores a tag.
               tag: 4.0.6@sha256:fd2223c1ed6943e7f9e582f677d42f0739a1bc2e0cba87d3a4f669833ef5a8bd
-            # Upstream workaround (remove once a fixed image is published).
-            #
-            # The v3.0.0 images report version 3.0.0, which is greater than the
-            # latest tagged release (2.2.x), so Start.ps1 flags them as an
-            # "InsiderBuild". The InsiderBuild branch of the config-integrity
-            # check fetches config.example.json from the git ref `v3.0.0`
-            # (github.com/fscorrupt/posterizarr/raw/v3.0.0/config.example.json),
-            # which does not exist upstream -> HTTP 404 -> the PowerShell
-            # process errors out and the container exits (CrashLoopBackOff).
-            # The bug is already fixed on the upstream `dev` branch (the
-            # InsiderBuild/v3.0.0 path was dropped) but no published image
-            # carries the fix yet.
-            #
-            # /app is root-owned and this container runs as uid 1000, so we
-            # can't patch /app/Start.ps1 in place. Instead we run a patched
-            # copy from /tmp that redirects the fetch to the `dev` ref (which
-            # serves the correct 3.0 example config, HTTP 200). Everything in
-            # Start.ps1 resolves via $env:APP_ROOT=/app, not the script's own
-            # location, so running the copy from /tmp is safe. The wrapper
-            # mirrors the image's /app/start.sh; port is hardcoded to 8000 to
-            # match the image default and the `http` service port (the HR sets
-            # neither APP_PORT nor DISABLE_UI), and to keep the script free of
-            # `$` so Flux envsubst leaves it untouched.
-            command: ["/bin/sh", "-c"]
-            args:
-              - |
-                set -e
-                cp /app/Start.ps1 /tmp/Start.ps1
-                sed -i 's#raw/v3.0.0/config.example.json#raw/dev/config.example.json#' /tmp/Start.ps1
-                export PYTHONPATH=/app
-                echo "Starting FastAPI Web UI (API + Frontend) on port 8000..."
-                python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --log-level critical --no-access-log &
-                echo "Starting Posterizarr PowerShell automation..."
-                exec /usr/bin/catatonit -- pwsh -NoProfile /tmp/Start.ps1
+            # Stock entrypoint (/app/start.sh). Until 2026-11-30 this ran a wrapper
+            # and an APP_VERSION override that worked around a 404 in the
+            # 3.0.0 images; 4.x has neither code path, and the override made a
+            # 4.0.6 image report itself as 3.0.1-dev.
             env:
               TZ: ${TIMEZONE}
-              # v3.0.0 run-path 404 workaround (remove once a fixed image ships).
-              #
-              # The image sets APP_VERSION=3.0.0-dev. modules/core/Variables.ps1
-              # gates the config-integrity check on `APP_VERSION -match "3.0.0"`,
-              # and on match fetches config.example.json from the git ref `v3.0.0`
-              # (github.com/fscorrupt/posterizarr/raw/v3.0.0/config.example.json),
-              # which does not exist -> HTTP 404. CheckJson throws, the exception
-              # skips the Plex library fetch, and every real run (scheduler, UI
-              # "run", -Run, watcher trigger) then dies in NormalMode with
-              # "0 libraries were found". The existing /tmp/Start.ps1 sed only
-              # patches the launcher's copy, NOT the run-path module, so the
-              # container/watcher look healthy while no run ever succeeds.
-              #
-              # Overriding APP_VERSION to a string that still contains `-dev`
-              # (so Variables.ps1:L3 keeps $Branch = "dev") but NOT `3.0.0`
-              # makes L133 take the else branch and fetch from raw/dev/
-              # (HTTP 200). This fixes both the launcher and the run path, so
-              # the /tmp/Start.ps1 sed above is now redundant belt-and-suspenders.
-              APP_VERSION: "3.0.1-dev"
             # NFS stale-handle watchdog: when the NAS export gets re-exported
             # (NAS reboot, share recreation), the existing kernel mount handle
             # for /config/watcher dies with ESTALE and the watcher loop silently

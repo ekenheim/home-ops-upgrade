@@ -134,7 +134,7 @@ spec:
       worker:
         image:
           repository: ghcr.io/langfuse/langfuse-worker
-          tag: 4.88.0@sha256:952869378c3fbb322be31d3aeec85034125ff02e3ab26fbb30b3c38d4b25a944
+          tag: 4.89.0@sha256:fb49d6b401f5ea2a674144a0b84a90a2eaf21c09b6f4dae56c3592204d4313ce
         resources:
           requests:
             cpu: 50m

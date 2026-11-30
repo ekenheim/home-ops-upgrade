@@ -64,6 +64,39 @@ spec:
         labels:
           nfsMount: "true"
         initContainers:
+          # Points /data/recordings at the NAS through a symlink; see the
+          # `media` volume below for why it is not a mount. Replaces the old
+          # empty mount-point directory on the first run and is a no-op after.
+          # No dollar signs in the script: Flux substitutes them.
+          link-recordings:
+            image: &image
+              repository: ghcr.io/dispatcharr/dispatcharr
+              tag: 0.34.1@sha256:3716ebb0aba133fe8b3d311505dc49966b7fddff742d9ab710ccd19d04658195
+            command: ["/bin/sh", "-ec"]
+            args:
+              - |
+                if [ -L /data/recordings ]; then
+                  echo "/data/recordings is already a symlink"
+                  exit 0
+                fi
+                if [ -d /data/recordings ]; then
+                  rmdir /data/recordings
+                fi
+                ln -s /mnt/media/Recordings /data/recordings
+                echo "linked /data/recordings to /mnt/media/Recordings"
+            securityContext:
+              runAsUser: 568
+              runAsGroup: 568
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
           # Native sidecars: start first, the app containers start once their
           # startup probes pass, and they stop last.
           postgres:
@@ -164,9 +197,7 @@ spec:
                 memory: 640Mi
         containers:
           app:
-            image: &image
-              repository: ghcr.io/dispatcharr/dispatcharr
-              tag: 0.34.1@sha256:3716ebb0aba133fe8b3d311505dc49966b7fddff742d9ab710ccd19d04658195
+            image: *image
             env:
               TZ: ${TIMEZONE}
               DISPATCHARR_ENV: modular
@@ -333,6 +364,9 @@ spec:
             postgres:
               - path: /var/lib/postgresql/data
                 subPath: postgres
+            link-recordings:
+              - path: /data
+                subPath: data
             app:
               - path: /data
                 subPath: data
@@ -370,16 +404,24 @@ spec:
       # DVR recordings. Dispatcharr's library root is fixed at /data/recordings
       # (apps/channels/tasks.py); the DVR worker writes there and the web side
       # serves playback from it. On the NAS's Media share like the rest of the
-      # library; the kubelet creates the directory on first mount.
-      recordings:
+      # library.
+      #
+      # The Media share is mounted whole and /data/recordings is a symlink into
+      # it (link-recordings above). Mounting the Media/Recordings subPath at
+      # /data/recordings went stale again and again while the pod stayed Ready
+      # (2026-10-24, 11-06, 11-08, 11-09, 11-30): the bind mount pins the
+      # directory's handle, and the NAS replaces the directory under it (the
+      # mover on this share is the suspect). A share-level mount has never
+      # gone stale here, and a path below it is looked up by name each time.
+      media:
         type: nfs
         server: ${NAS_IP:=temp}
         path: ${SECRET_NFS_DATA:=temp}
         advancedMounts:
           dispatcharr:
             app:
-              - path: /data/recordings
-                subPath: Media/Recordings
+              - path: /mnt/media
+                subPath: Media
             celery:
-              - path: /data/recordings
-                subPath: Media/Recordings
+              - path: /mnt/media
+                subPath: Media

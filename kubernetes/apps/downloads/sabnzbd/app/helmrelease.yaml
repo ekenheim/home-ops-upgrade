@@ -98,16 +98,10 @@ spec:
     persistence:
       config:
         existingClaim: *app
-      downloads:
-        type: nfs
-        server: ${NAS_IP:=temp}
-        path: ${SECRET_NFS_DATA:=temp}
-        globalMounts:
-        - path: /Downloads
-      # The Media share at the same path the arrs see it. SABnzbd's folders
-      # move to /Media/downloads so an import is a rename inside one mount
-      # instead of a copy between two, and so the whole-export /Downloads
-      # mount above can be dropped afterwards (follow-up PR).
+      # The Media share, at the same path the arrs see it. SABnzbd's folders
+      # are /Media/downloads/{incomplete,complete} (set in its own config),
+      # so an import is a rename inside one mount, not a copy. Until
+      # 2026-12 this pod and the arrs mounted the whole NAS export.
       media:
         type: nfs
         server: ${NAS_IP:=temp}

@@ -1,0 +1,54 @@
+---
+# yaml-language-server: $schema=https://lds-schemas-5hg.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: exportarr
+spec:
+  groups:
+    - name: exportarr.rules
+      rules:
+        # The exporter answers but cannot reach its app, or the API key is
+        # wrong. A dead exporter pod is covered by the stock TargetDown alert.
+        - alert: ArrUnreachable
+          expr: |-
+            max by (service) ({__name__=~"(sonarr|radarr|prowlarr)_system_status"}) == 0
+          for: 15m
+          annotations:
+            summary: >-
+              {{ $labels.service }} cannot reach its app or its API key is rejected
+          labels:
+            severity: warning
+        # What the app's own System > Status page shows: a failing indexer or
+        # download client, an unreachable root folder, a failed import. One
+        # alert per issue. AllowedHostsCheck and UpdateCheck are permanent
+        # here (no allowed-hosts list, updates come as images).
+        - alert: ArrHealthIssue
+          expr: |-
+            max by (service, source, type, message) (
+              {__name__=~"(sonarr|radarr|prowlarr)_system_health_issues", source!~"AllowedHostsCheck|UpdateCheck"}
+            ) > 0
+          for: 6h
+          annotations:
+            summary: >-
+              {{ $labels.service }} health {{ $labels.type }} for 6h ({{ $labels.source }}): {{ $labels.message }}
+          labels:
+            severity: warning
+        # Something is queued and nothing has downloaded for two hours: every
+        # news server down, the NAS folder unwritable, or a stuck post-process.
+        - alert: SabnzbdQueueStalled
+          expr: |-
+            max(sabnzbd_queue_length) > 0 and max(sabnzbd_speed_bps) == 0 and max(sabnzbd_paused) == 0
+          for: 2h
+          annotations:
+            summary: SABnzbd has a queue but has downloaded nothing for 2h
+          labels:
+            severity: warning
+        - alert: SabnzbdPaused
+          expr: |-
+            max(sabnzbd_paused) == 1
+          for: 12h
+          annotations:
+            summary: SABnzbd has been paused for 12h
+          labels:
+            severity: warning

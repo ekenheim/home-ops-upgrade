@@ -37,6 +37,9 @@ spec:
           concurrencyPolicy: Forbid
           successfulJobsHistory: 1
           failedJobsHistory: 1
+          # A failed run is not retried: the check below fails the Job on
+          # purpose, and a rerun would hit the same error.
+          backoffLimit: 0
         containers:
           app:
             image:
@@ -45,13 +48,24 @@ spec:
             command:
               - /bin/sh
               - -c
+            # Kometa exits 0 whatever happens, so a dead API key or a broken
+            # config file showed as "Completed" for a month (Tautulli key,
+            # 2026-10-24 onwards). The last step fails the Job on those, and
+            # KubeJobFailed alerts. Item-level errors (a title missing from
+            # TMDb, an empty collection) are normal and do not fail it. No
+            # dollar signs in this script: Flux substitutes them.
             args:
               - |
-                python3 kometa.py --run --read-only-config --run-libraries "Cartoons";
-                python3 kometa.py --run --read-only-config --run-libraries "Movies";
-                python3 kometa.py --run --read-only-config --run-libraries "Movies 4K";
-                python3 kometa.py --run --read-only-config --run-libraries "Series";
-                python3 kometa.py --run --read-only-config --run-playlists-only;
+                rm -f /config/logs/run.out
+                python3 kometa.py --run --read-only-config --run-libraries "Cartoons" 2>&1 | tee -a /config/logs/run.out
+                python3 kometa.py --run --read-only-config --run-libraries "Movies" 2>&1 | tee -a /config/logs/run.out
+                python3 kometa.py --run --read-only-config --run-libraries "Movies 4K" 2>&1 | tee -a /config/logs/run.out
+                python3 kometa.py --run --read-only-config --run-libraries "Series" 2>&1 | tee -a /config/logs/run.out
+                if grep -qE "(Tautulli|Config|YAML|Connection) Error|requires .* to be configured" /config/logs/run.out; then
+                  grep -E "(Tautulli|Config|YAML|Connection) Error|requires .* to be configured" /config/logs/run.out | sort | uniq -c
+                  echo "Kometa reported service or config errors (above); failing the Job."
+                  exit 1
+                fi
             env:
               TZ: *timeZone
             envFrom:

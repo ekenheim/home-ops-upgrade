@@ -162,8 +162,6 @@ libraries:
       assets_for_all: true
 
   Movies 4K:
-    collection_files:
-    - repo: Movies4k.yml
     overlay_files:
     - repo: overlays_movies4k.yml
     - default: commonsense
@@ -201,8 +199,6 @@ libraries:
       mass_content_rating_update: mdb_commonsense
       assets_for_all: true
 
-playlist_files:
-- repo: playlist.yml
 settings:
   cache: false
   cache_expiration: 60

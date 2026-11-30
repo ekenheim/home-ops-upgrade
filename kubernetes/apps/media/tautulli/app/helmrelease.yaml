@@ -32,11 +32,31 @@ spec:
       tautulli:
         annotations:
           reloader.stakater.com/auto: "true"
-        containers:
-          app:
-            image:
+        initContainers:
+          # Bitwarden is the source of truth for the API key. Tautulli keeps
+          # its key in config.ini and makes a new one whenever that file is
+          # reset (2026-11-06), which left Kometa and Homepage with
+          # "Invalid apikey" for a month. This sets the stored key before
+          # Tautulli starts; Tautulli rewrites config.ini on shutdown, so it
+          # cannot be done while it runs. A missing file (first install) is
+          # left alone.
+          api-key:
+            image: &image
               repository: ghcr.io/tautulli/tautulli
               tag: v2.19.1@sha256:239cd6dbc429a0eb441bdf88a7a015871e2d4d6e02b6e6039af30c0487528a8e
+            command: ["/usr/local/bin/python", "/scripts/set-api-key.py"]
+            envFrom:
+              - secretRef:
+                  name: tautulli-secret
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32M
+              limits:
+                memory: 128M
+        containers:
+          app:
+            image: *image
             env:
               TZ: ${TIMEZONE}
             command: ["/usr/local/bin/python", "Tautulli.py"]
@@ -113,8 +133,17 @@ spec:
       posterizarr-watcher-script:
         type: configMap
         name: posterizarr-watcher
-        globalMounts:
-          - path: /scripts
+        advancedMounts:
+          tautulli:
+            app:
+              - path: /scripts
+      api-key-script:
+        type: configMap
+        name: tautulli-api-key
+        advancedMounts:
+          tautulli:
+            api-key:
+              - path: /scripts
       cache:
         existingClaim: tautulli-cache
         globalMounts:

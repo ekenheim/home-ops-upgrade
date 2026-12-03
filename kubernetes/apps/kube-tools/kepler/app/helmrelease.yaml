@@ -66,7 +66,7 @@ spec:
           app:
             image:
               repository: quay.io/sustainable_computing_io/kepler
-              tag: v0.14.1@sha256:aa4be23b9b0aa2aaf4547bf3b62648d7c714b6feaaf165786ee406809d325d54
+              tag: v0.14.2@sha256:3f06e8eec849b8a38d65d429830d861a1c764b9026ea3571338963287b8a30f5
             command: ["/usr/bin/kepler"]
             args:
               - --config.file=/etc/kepler/config.yaml

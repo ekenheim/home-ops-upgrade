@@ -71,7 +71,7 @@ spec:
           app:
             image:
               repository: ghcr.io/marimo-team/marimo
-              tag: 0.25.2
+              tag: 0.26.1
             command:
               - /bin/sh
               - -c
@@ -206,7 +206,7 @@ spec:
           shutdown-guard:
             image:
               repository: ghcr.io/marimo-team/marimo
-              tag: 0.25.2
+              tag: 0.26.1
             command:
               - python
               - -c

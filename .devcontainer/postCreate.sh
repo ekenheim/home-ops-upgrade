@@ -15,7 +15,7 @@ HELMFILE_VERSION=v1.8.6
 # renovate: datasource=github-releases depName=yannh/kubeconform
 KUBECONFORM_VERSION=v0.8.0
 # renovate: datasource=github-releases depName=databus23/helm-diff
-HELM_DIFF_VERSION=v3.15.15
+HELM_DIFF_VERSION=v3.15.16
 # bws releases are tagged bws-vX.Y.Z next to the SDK's own tags, which the
 # annotation above cannot express. Bump by hand.
 BWS_VERSION=2.1.0

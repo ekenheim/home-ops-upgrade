@@ -178,7 +178,7 @@ spec:
   # Same ROCm build as ornith, and NOT vulkan-radv: Vulkan on AMD produces
   # subtle numerical errors that degrade long-context reasoning and tool
   # calls from ~70-80k tokens. Full citation in ornith-35b.yaml.
-  image: docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0@sha256:98429e0b5bd25d6dc1442b618822706bcc77cd755423750f1741ad83f736ae49
+  image: docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0@sha256:7658b1492041f446922f00620e13943db2dec60ac018d3e02d5003181cdcb4e8
   command:
     - llama-server
   replicas: 1

@@ -67,7 +67,7 @@ spec:
             image:
               # renovate: datasource=docker image=ghcr.io/...
               repository: ghcr.io/ninerealmlabs/mlflow-server
-              tag: 3.17.2@sha256:0bc39fb3cf174f30717fcd0d93bf886f56ee63deb26596d39c48dba6e071fbc9
+              tag: 3.18.0@sha256:677a5fb2d005750b6c88df4de9ec253e2c70ea7c1f99eb34a2248afd858dff3a
             # -- Override the command(s) for the default container
             command: [/bin/bash, -c]
             # -- Override the args for the default container

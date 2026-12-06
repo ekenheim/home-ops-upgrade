@@ -5,7 +5,7 @@ kind: MCPServer
 metadata:
   name: arr
 spec:
-  image: docker.io/node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+  image: docker.io/node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
   transport: stdio
   proxyMode: streamable-http
   proxyPort: 8080
@@ -50,7 +50,7 @@ spec:
     spec:
       containers:
         - name: mcp
-          image: docker.io/node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+          image: docker.io/node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
           command:
             - npx
           args:

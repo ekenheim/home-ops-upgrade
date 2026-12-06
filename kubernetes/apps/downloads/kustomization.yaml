@@ -9,6 +9,7 @@ resources:
   # Flux-Kustomizations
   - ./bazarr/ks.yaml
   - ./kapowarr/ks.yaml
+  - ./mylar/ks.yaml
   - ./lingarr/ks.yaml
   - ./prowlarr/ks.yaml
   - ./radarr/ks.yaml

@@ -31,7 +31,7 @@ spec:
         enabled: true
     llmkube:
       # OFF since 2026-10-11. On, the operator mints a LiteLLMModel per Ready
-      # InferenceService (embed-1, embed-2, qwen38-flash-next), but nothing
+      # InferenceService (embed-1, embed-2, qwen4-35b-a3b), but nothing
       # served them: the only LiteLLMProxy, litellm-admin, selects no models,
       # and the real gateway reads the hand-written config.yaml in
       # ../../litellm/app. They were a second model inventory that looked

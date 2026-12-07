@@ -1,0 +1,234 @@
+---
+# Qwen4-35B-A3B on worker4's Strix Halo iGPU -- the only model loaded on it.
+#
+# Replaced qwen38-flash-next on 2026-12-07 (owner decision). That one is
+# parked at replicas 0 with its weights in the cache -- see ROLLING BACK.
+#
+# WHY THIS MODEL
+#
+# First open-weight Qwen 4 (released 2026-12-03/04, Apache 2.0). 35B with 3B
+# active (256 experts, 8 routed + 1 shared), plus a 20B n-gram table and a 2B
+# MTP head. Vision, 1048576 native context, thinking with effort levels.
+# Half the active parameters of Flash-Next, and active parameters are what
+# this ~256 GB/s LPDDR5X part is bound by, so it should be faster; and it is
+# small enough to run at 6-bit where Flash-Next only fit at 3-bit.
+#
+# It is a trade, not a clean win. Vendor chart, as read off the model card's
+# image by a third party (not checked against the image):
+#
+#   benchmark               this   Flash-Next   Qwen3.8-27B
+#   DeepSWE v1.1            61.8         58.7          42.2
+#   NL2Repo                 51.7         48.1          42.3
+#   AutomationBench-AA      57.9         55.9          48.2
+#   Terminal Bench 4.1      21.2         24.2           5.6
+#   APEX-Agents v1.1        59.0         61.0          47.5
+#   FrontierCode-AA 2.0     16.1         27.1          14.9
+#   GPQA Diamond            86.9         91.7          89.2
+#
+# There is no SWE-bench Pro number for it, which is what picked Flash-Next.
+# Those rows compare full-precision weights; here it is Q6 against Q3.
+#
+# SPEED IS UNMEASURED HERE. Other people's Ryzen AI Max+ 395 boxes on ROCm
+# report 30-42 t/s generation and ~850 t/s prefill (Flash-Next: ~23 / ~530 by
+# the same kind of source). Measure on this node before quoting either.
+#   https://github.com/smfworks/qwen4-strix-halo
+#   https://blog.zakaria.lu/qwen4-35b-a3b-on-a-strix-halo-apu-41-tok-s-37-with-mtp-and-a-75k-token-needle
+#
+# RUNTIME SUPPORT -- CHECKED IN THE PINNED IMAGE
+#
+# The GGUF's architecture is `qwen4exp`, the same one Flash-Next runs on, and
+# the pinned toolbox image (build 13004 / commit a105b1924) served Flash-Next
+# on it until this change. Qwen4 itself needs ggml-org/llama.cpp#33626;
+# community guides put the floor at build 12966-12969. That the build is past
+# it is inferred from the build number, not from loading this file: the first
+# start is the test.
+#
+# Everything the Flash-Next file says about this architecture on HIP still
+# applies: no sparse flash attention (decode cost grows with the context in
+# the slot), and never force the n-gram table onto the GPU with
+# `-ot per_layer_token_embd=ROCm0` (ggml-org/llama.cpp#28201).
+#
+# THE CHAT TEMPLATE IS STRICTER THAN FLASH-NEXT'S
+#
+# Read from the GGUF metadata of unsloth's repo at 85a51187:
+#   - reasoning_effort must be one of xhigh, high, low, off. `medium` RAISES.
+#     The default is high.
+#   - enable_thinking: false together with any effort other than `off` RAISES
+#     (Flash-Next's template skipped the effort check when thinking was off).
+# llama.cpp hands a caller's top-level `reasoning_effort` to the template, and
+# litellm forwards it (tested 2026-12-07: `minimal` through `self-hosted` came
+# back as the server's 400). Hermes sends `medium` on every turn. So litellm
+# drops the field for every worker4 entry (`additional_drop_params` on the
+# `&worker4` anchor) and the level is set per alias in
+# ../../litellm/app/configmap.yaml. Anything that talks to this server
+# without litellm has to send a valid level itself.
+#
+# WHY UD-Q6_K_XL
+#
+# unsloth's dynamic 6-bit: 48.6 GiB in two shards, the second being the
+# n-gram table at Q8_0. Their long-context and tool-call tables are flat from
+# Q3 up, so this is headroom rather than a measured need; Q8_K_XL (58 GiB) is
+# the step up and Q4_K_XL (33.8 GiB) the step down if speed matters more.
+#
+# BUDGET -- ESTIMATED, NOT MEASURED
+#
+#   GTT    ~40 GiB  = weights 28.4 + mmproj 0.84 + KV and compute ~10
+#   anon   ~30 GiB  = the 20.3 GiB n-gram table (this build keeps it in an
+#                     anonymous CPU buffer, see the Flash-Next file) + ~9
+# Flash-Next measured 63 + 34. Re-measure (mem_info_gtt_used, pod RSS, host
+# MemAvailable) and correct the memory request below.
+#
+# WINDOW: 131072 PER SLOT, UNCHANGED
+#
+# 262144 / 2 slots, as Flash-Next had since 2026-10-17, so no client limit
+# moves with this swap. The model's native window is 1048576; raising the
+# per-slot number means moving litellm max_input_tokens on every worker4
+# rung, hermes context_length, the opencode/openclaw limits and the
+# worker4-llm dashboard constant together.
+#
+# ROLLING BACK
+#
+# Revert the commit that introduced this file. By hand: replicas 0 here,
+# replicas 1 in qwen38-flash-next.yaml, and in litellm's `&worker4` anchor
+# point model and api_base back at qwen38-flash-next. `high` is valid in both
+# templates, so the per-alias levels can stay.
+#
+# DOWNLOAD
+#
+# ~49 GiB in two shards plus the projector. Ornith's 22 GB took ~9 minutes,
+# so budget ~20 and then a model load. The local aliases without a fallback
+# (self-hosted, review, fast) return errors until the pod is Ready. The
+# Kustomization (wait: true, timeout: 5m) reads NotReady meanwhile -- watch
+# the pod, not the Kustomization.
+apiVersion: inference.llmkube.dev/v1alpha1
+kind: Model
+metadata:
+  name: qwen4-35b-a3b
+spec:
+  source: hf://unsloth/Qwen4-35B-A3B-GGUF
+  # The first entry is what llama.cpp is handed; it finds the second shard
+  # (the n-gram table) next to it on its own, but both must be staged.
+  files:
+    - UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf
+    - UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf
+  mmproj: mmproj-F16.gguf
+  format: gguf
+  quantization: UD-Q6_K_XL
+  prefetch: true
+  # The cache PV is pinned to worker4, which is tainted; without these the
+  # prefetch Job sits Pending.
+  prefetchTolerations:
+    - key: llm-workload
+      operator: Exists
+      effect: NoSchedule
+    - key: tuppr.home-operations.com/outdated
+      operator: Exists
+      effect: PreferNoSchedule
+  hardware:
+    accelerator: rocm
+    gpu:
+      enabled: true
+      vendor: amd
+      layers: 99
+      resourceClaims:
+        # resourceClaimName, not a template -- see resourceclaim.yaml.
+        - name: gpu
+          resourceClaimName: llama-strix-gpu
+---
+apiVersion: inference.llmkube.dev/v1alpha1
+kind: InferenceService
+metadata:
+  # The name, --alias below and litellm's `model: openai/<id>` must be the
+  # same string: the worker4-llm dashboard uses one variable for the metric
+  # label and the pod name.
+  name: qwen4-35b-a3b
+  labels:
+    krr/ignore: "true"
+spec:
+  modelRef: qwen4-35b-a3b
+  modelCache:
+    claimName: llmkube-model-cache
+  # Do NOT set skipModelInit, despite the operator advising it: it drops the
+  # downloader and passes an empty --model, and llama.cpp then serves nothing
+  # while the pod reports Ready. Full story in ornith-35b.yaml.
+  runtime: llamacpp
+  # Same ROCm build as the parked models, and NOT vulkan-radv: Vulkan on AMD
+  # produces subtle numerical errors that degrade long-context reasoning and
+  # tool calls from ~70-80k tokens. Full citation in ornith-35b.yaml.
+  image: docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0@sha256:7658b1492041f446922f00620e13943db2dec60ac018d3e02d5003181cdcb4e8
+  command:
+    - llama-server
+  replicas: 1
+  nodeSelector:
+    topology.kubernetes.io/gpus: amd
+  tolerations:
+    - key: llm-workload
+      operator: Exists
+      effect: NoSchedule
+  # 262144 / 2 = 131072 per slot (see WINDOW above). A third concurrent
+  # caller queues; litellm's `local-pool*` aliases fall back to MiniMax, the
+  # classic aliases do not.
+  contextSize: 262144
+  parallelSlots: 2
+  rolloutPolicy:
+    waitForIdle: true
+    idleTimeoutSeconds: 600
+  flashAttention: true
+  jinja: true
+  # No cacheTypeK / cacheTypeV: the KV cache stays at llama.cpp's f16 default.
+  # One guide saw this model emit broken output at 64k context with a q8_0 KV
+  # cache (Vulkan, single source), and the failure is silent garbage rather
+  # than an error. f16 costs a few GiB of GTT that the smaller weights freed.
+  #   https://strixhaloguide.com/qwen4-strix-halo/
+  batchSize: 2048
+  uBatchSize: 512
+  # worker4 exists for this server, so it outranks everything else there
+  # (llmkube-high). comfyui, lemonade-tts and whisper run at llmkube-low and
+  # are preempted if they ever stand in its way.
+  priority: high
+  resources:
+    cpu: "500m"
+    # The request must be the WHOLE footprint, GTT included: GTT is not
+    # charged to the pod cgroup, so a low request lets the scheduler place a
+    # second model into memory the GPU already pinned. ~40 GiB GTT + ~30 GiB
+    # anon by the BUDGET estimate above; 76Gi leaves a margin until it is
+    # measured. The operator sets limit = request, and the cgroup only ever
+    # sees the CPU-side ~30 GiB.
+    memory: 76Gi
+  endpoint:
+    port: 8080
+    type: ClusterIP
+  extraArgs:
+    # Must match litellm's `model: openai/<id>` for every local alias.
+    - --alias
+    - qwen4-35b-a3b
+    - --cont-batching
+    # Same runaway cap as the parked models (dispatch's abandoned-request
+    # incident). It includes thinking: at effort `high` a long answer can hit
+    # it and come back empty with finish_reason "length" -- if that shows up
+    # in normal use, lower the aliases to `low` before raising this.
+    - --n-predict
+    - "16384"
+    # NO --spec-type draft-mtp yet, although unsloth's GGUFs carry the MTP
+    # head and others report +25-40% from it on this APU. First get a
+    # baseline without it; whether this build accepts the flag is unchecked,
+    # and an unknown flag fails startup. To try it later:
+    #   --spec-type draft-mtp --spec-draft-n-max 2
+    # None of unsloth's --lazy-mode / --load-mode / -ot flags either:
+    # Flash-Next ran this architecture on the defaults.
+# VERIFY BEFORE CALLING THE ROLLOUT DONE -- each of these has failed silently
+# on a previous model here:
+#   1. /v1/models lists qwen4-35b-a3b; capabilities include multimodal
+#   2. tool call -> finish_reason "tool_calls" (the probe in ornith-35b.yaml,
+#      with "model":"qwen4-35b-a3b"). A 400 about the parser means the chat
+#      template does not survive --jinja; roll back.
+#   3. `fast` returns a handful of completion tokens (thinking is off), and a
+#      request to `self-hosted` carrying "reasoning_effort":"medium" returns
+#      200 (litellm dropped it).
+#   4. a `self-hosted` answer has content, not finish_reason "length" with
+#      only reasoning_content.
+#   5. three-run generation throughput, and GTT + pod RSS + MemAvailable per
+#      BUDGET. Then correct the numbers in this file.
+#   6. a long tool loop (a PR review on local-pool): early reports include the
+#      model repeating one tool call.
+#        https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/32

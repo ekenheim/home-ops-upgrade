@@ -11,6 +11,8 @@ resources:
   - ./pcie-aer-logger.yaml
   - ./fclk-hold.yaml
   - ./dashboard
+  - ./qwen4-35b-a3b.yaml
+  # Parked at replicas 0: the rollback target since 2026-12-07.
   - ./qwen38-flash-next.yaml
-  # Parked at replicas 0 as the rollback target; see its replicas comment.
+  # Parked at replicas 0 since 2026-10-04; see its replicas comment.
   - ./ornith-35b.yaml

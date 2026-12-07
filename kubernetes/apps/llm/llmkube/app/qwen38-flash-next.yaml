@@ -1,5 +1,8 @@
 ---
-# Qwen3.8-Flash-Next on worker4's Strix Halo iGPU -- the only model on it.
+# Qwen3.8-Flash-Next on worker4's Strix Halo iGPU.
+#
+# PARKED AT REPLICAS 0 SINCE 2026-12-07: replaced by qwen4-35b-a3b.yaml and
+# kept as its rollback target. Everything below describes it as it ran.
 #
 # Replaced three tenants on 2026-10-04 (owner decision):
 #   ornith-35b   parked at replicas 0, kept for rollback -- see ROLLING BACK
@@ -181,7 +184,13 @@ spec:
   image: docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0@sha256:7658b1492041f446922f00620e13943db2dec60ac018d3e02d5003181cdcb4e8
   command:
     - llama-server
-  replicas: 1
+  # PARKED AT 0 -- 2026-12-07. Replaced by qwen4-35b-a3b; the Model CR stays,
+  # so the 85 GB of weights stay in the cache PV and coming back costs a
+  # model load, not a download. Do NOT run it beside qwen4-35b-a3b: together
+  # they pin more GTT than worker4 has. To roll back, set that one to 0, this
+  # to 1, and point litellm's `&worker4` anchor back here. It has to be
+  # parked in this CR: the llmkube controller restores a scaled Deployment.
+  replicas: 0
   nodeSelector:
     topology.kubernetes.io/gpus: amd
   tolerations:

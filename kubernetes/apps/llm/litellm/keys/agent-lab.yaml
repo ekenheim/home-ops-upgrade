@@ -8,7 +8,7 @@
 # day, 8 requests in flight (FACTORY_CONCURRENCY is 3) and 120 rpm across
 # every worker and reviewer combined.
 #
-# Every alias here is local (qwen38-flash-next) on purpose. Run one showed
+# Every alias here is local (worker4's llama.cpp server) on purpose. Run one showed
 # that model cannot carry the reviewer with 60k-token prompts (2 slots, ~380
 # prompt tokens/s); agent-factory v0.1.2 cuts the review prompt to the diff
 # and test output, and apps/agent-lab/factory caps reviews at one in flight.

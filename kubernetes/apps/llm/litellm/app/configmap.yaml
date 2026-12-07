@@ -10,30 +10,43 @@ data:
       # default-deny, and an unlisted upstream times out.
       #
       # --- Chat: LLMKube on worker4's Strix Halo iGPU ---
-      # Qwen3.8-Flash-Next (MoE, 6B of 125B active, plus a 51B n-gram table
-      # that stays in page cache), served by llama.cpp/ROCm. Replaced Ornith
-      # 2026-10-04: `deep`-class coding quality (SWE-bench Pro 62.5 vs Ornith's
-      # 50.4) at roughly half Ornith's speed -- ~23 t/s generation and ~530 t/s
-      # prefill on this APU by community numbers, unmeasured here yet. See
-      # ../../llmkube/app/qwen38-flash-next.yaml for the budget, the runtime
-      # caveats, and the rollback to ornith-35b (parked, weights still cached).
+      # Qwen4-35B-A3B (MoE, 3B of 35B active, plus a 20B n-gram table kept on
+      # the CPU side), served by llama.cpp/ROCm. Replaced Qwen3.8-Flash-Next
+      # 2026-12-07: half the active parameters, so faster, and small enough
+      # for a 6-bit quant where Flash-Next ran at 3-bit. Speed is unmeasured
+      # here yet. See ../../llmkube/app/qwen4-35b-a3b.yaml for the trade, the
+      # budget, the runtime caveats, and the rollback to qwen38-flash-next
+      # (parked, weights still cached).
       #
       # EVERY local alias below is this one server. They differ only in how
       # hard the model thinks, set per alias through chat_template_kwargs:
-      #   reasoning_effort  xhigh (the template default) | medium | low | none
-      # chat_template_kwargs is a server-side default here, so callers need not
-      # send anything. It survives `drop_params: true` (verified on Ornith's
-      # enable_thinking) and reaches llama.cpp because the InferenceService
-      # runs with `jinja: true`. It does NOT survive litellm's /v1/responses
-      # bridge -- see marimo.toml -- so thinking-off callers must use chat.
+      #   reasoning_effort  xhigh | high (the template default) | low | off
+      # `medium` is NOT a level of this template and raises. chat_template_kwargs
+      # is a server-side default here, so callers need not send anything. It
+      # survives `drop_params: true` (verified on Ornith's enable_thinking)
+      # and reaches llama.cpp because the InferenceService runs with
+      # `jinja: true`. It does NOT survive litellm's /v1/responses bridge --
+      # see marimo.toml -- so thinking-off callers must use chat.
       #
-      # medium, not the default xhigh, for the general aliases: at ~23 t/s an
-      # xhigh answer can spend minutes thinking, and every response is capped
-      # at 16384 tokens (--n-predict) including the thinking. `deep` keeps
-      # xhigh for the jobs that can wait.
+      # A CALLER'S OWN reasoning_effort IS DROPPED for every worker4 entry
+      # (`additional_drop_params` on the anchor). litellm otherwise forwards
+      # the top-level field and llama.cpp hands it to the template (tested
+      # 2026-12-07: `minimal` on `self-hosted` came back as the server's 400).
+      # With this template that breaks two ways: hermes sends `medium` on
+      # every turn, and any level other than `off` on a thinking-off alias is
+      # a "conflicting thinking settings" error. So the alias decides, not
+      # the caller. A worker4 entry that sets its own additional_drop_params
+      # replaces the anchor's list and must repeat reasoning_effort.
+      #
+      # high for the general aliases: the template default and the level the
+      # model card recommends. Every response is capped at 16384 tokens
+      # (--n-predict) including the thinking, so if answers start coming back
+      # empty with finish_reason=length, go to `low` here before raising the
+      # cap. `high` and `low` are also valid on Flash-Next's template, which
+      # keeps a rollback to the anchor alone.
       #
       # The served id must match the InferenceService's --alias. Verify with:
-      #   curl http://qwen38-flash-next.llm:8080/v1/models
+      #   curl http://qwen4-35b-a3b.llm:8080/v1/models
       # litellm does not validate this at startup; a wrong name 404s per request
       # while the proxy still reports healthy.
       #
@@ -51,8 +64,9 @@ data:
       # /v1/models, which returns bare ids. Set model.context_length in the
       # hermes ConfigMap too, and move all of them with contextSize.
       #
-      # 131072 = contextSize 262144 / parallelSlots 2, half the model's native
-      # 262144 (lowered 2026-10-17, see qwen38-flash-next.yaml). Every local
+      # 131072 = contextSize 262144 / parallelSlots 2, an eighth of the model's
+      # native 1048576 (set 2026-10-17 on usage, see qwen38-flash-next.yaml,
+      # and kept across the 2026-12-07 model swap). Every local
       # alias and pool rung must carry the same value. In the mixed pools a
       # longer prompt skips the worker4 rung via enable_pre_call_checks and
       # lands on a hosted rung; the local pools use context_window_fallbacks.
@@ -72,11 +86,12 @@ data:
           supports_vision: true
           max_input_tokens: 131072
         litellm_params: &worker4
-          model: openai/qwen38-flash-next
-          api_base: http://qwen38-flash-next.llm:8080/v1
+          model: openai/qwen4-35b-a3b
+          api_base: http://qwen4-35b-a3b.llm:8080/v1
           api_key: none
+          additional_drop_params: [reasoning_effort]
           chat_template_kwargs:
-            reasoning_effort: medium
+            reasoning_effort: high
 
       # `review` was the alias agentmemory pointed ANTHROPIC_MODEL at (removed 2026-09-17).
       - model_name: review
@@ -88,7 +103,7 @@ data:
         litellm_params:
           <<: *worker4
           chat_template_kwargs:
-            reasoning_effort: medium
+            reasoning_effort: high
 
       # `fast` is the same backend as `self-hosted` with thinking switched off.
       #
@@ -99,10 +114,11 @@ data:
       #   self-hosted (thinking on)   7.9s   300 completion tokens
       #   fast        (thinking off)  0.4s     7 completion tokens
       #
-      # Thinking goes off with enable_thinking: false, not reasoning_effort:
-      # none. This template accepts only xhigh/medium/low (and high, read as
-      # xhigh) and raises on anything else, so `none` 500s every request; the
-      # check sits inside `if enable_thinking`, which false skips.
+      # Thinking goes off with enable_thinking: false, which this template
+      # treats as reasoning_effort: off. Do not add a reasoning_effort beside
+      # it: any level other than `off` raises as a conflict, and `none` is not
+      # a level at all. It is also the spelling Flash-Next's template takes,
+      # so a rollback leaves these entries alone.
       #
       # Use `self-hosted`/`review` when the reasoning is the point; use `fast`
       # for bulk throughput.
@@ -224,7 +240,7 @@ data:
       # MODEL CHOICE. gpt-5.4, not the gpt-5.5 hermes defaults to: 5.5 and the
       # 5.6 family are absent from litellm's registry, so they would arrive
       # with no context metadata and make enable_pre_call_checks inert for
-      # this entry -- the same blind spot the openai/qwen38-flash-next entries above
+      # this entry -- the same blind spot the openai/qwen4-35b-a3b entries above
       # have to work around with a hand-set max_input_tokens. Registered here
       # are 5.4 and 5.4-pro (1050000), and 5.3-codex, 5.3-codex-spark,
       # 5.3-instant, 5.3-chat-latest, 5.2, 5.2-codex, 5.1-codex-max,
@@ -553,7 +569,7 @@ data:
 
       # --- reasoning-pool: planning ---
       # ChatGPT terra first, MiniMax-M3 the flat-plan floor, worker4
-      # (Qwen3.8-Flash-Next) the free one. 262k is worker4's per-slot window
+      # (Qwen4-35B-A3B) the free one. 262k is worker4's per-slot window
       # and the smallest rung's. Kimi K2.7 led and GLM-5.3-flash sat third
       # until 2026-10-11 (see "Only plans that are actually bought" above).
       - model_name: reasoning-pool
@@ -586,7 +602,7 @@ data:
         litellm_params:
           <<: *worker4
           chat_template_kwargs:
-            reasoning_effort: medium
+            reasoning_effort: high
           order: 3
 
       # --- implementation-pool: carrying out a plan (the coder role) ---
@@ -623,7 +639,7 @@ data:
         litellm_params:
           <<: *worker4
           chat_template_kwargs:
-            reasoning_effort: medium
+            reasoning_effort: high
           order: 3
 
       # --- factory-fast / factory-agent / factory-review: agent-factory, 5090 first ---
@@ -755,7 +771,7 @@ data:
         litellm_params:
           <<: *worker4
           chat_template_kwargs:
-            reasoning_effort: medium
+            reasoning_effort: high
           order: 4
       - model_name: factory-review
         model_info:
@@ -798,7 +814,7 @@ data:
         litellm_params:
           <<: *worker4
           chat_template_kwargs:
-            reasoning_effort: medium
+            reasoning_effort: high
           order: 4
 
       # --- local-pool / local-pool-chat: worker4 first ---
@@ -815,7 +831,7 @@ data:
         litellm_params:
           <<: *worker4
           chat_template_kwargs:
-            reasoning_effort: medium
+            reasoning_effort: high
       - model_name: local-pool-chat
         model_info:
           mode: chat
@@ -1040,7 +1056,7 @@ data:
       enable_pre_call_checks: true
       fallbacks:
         # No review/deep -> self-hosted fallbacks any more: since 2026-10-04
-        # every local alias is the same qwen38-flash-next server, so falling
+        # every local alias is the same llama.cpp server on worker4, so falling
         # back between them would only retry the pod that just failed.
         #
         # The local pools' cloud floor, for when worker4 is down. The
@@ -1137,10 +1153,10 @@ data:
       # 1800 per attempt was sized for `deep` (Qwen3.8-27B dense, ~8-9 t/s)
       # answering with a long reasoning block on top of prompt processing for a
       # six-figure context. `deep` went on 2026-10-11 and every local alias is
-      # now the faster Flash-Next, but the value stays: hermes' watchdog is
+      # now the faster Qwen4-35B-A3B, but the value stays: hermes' watchdog is
       # tuned to the 3600 s product, streaming.enabled is false there so
       # nothing comes back until the whole answer is done, and a `self-hosted`
-      # call on medium reasoning over a large context still runs for many
+      # call on high reasoning over a large context still runs for many
       # minutes.
       #
       # num_retries dropped 2 -> 1 deliberately. Retries earn their keep against

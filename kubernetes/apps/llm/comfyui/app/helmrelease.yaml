@@ -54,7 +54,7 @@ spec:
       retries: 3
   values:
     defaultPodOptions:
-      # Below qwen38-flash-next (llmkube-high): worker4 exists for that server.
+      # Below qwen4-35b-a3b (llmkube-high): worker4 exists for that server.
       priorityClassName: llmkube-low
       # PyTorch's shared-memory tensors between ComfyUI's worker processes.
       hostIPC: true

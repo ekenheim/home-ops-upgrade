@@ -47,7 +47,7 @@ spec:
         # Seed the project on first run, upgrade it when the image ships a newer
         # Strapi than the PVC, and sync the image-owned config.
         - name: seed-and-upgrade
-          image: ghcr.io/ekenheim/strapi-bootstrap:5.65.0@sha256:436ffeaec7ca9b9db8a8eb35149432403b4c26f74465e0a85a342e09e0b3d470
+          image: ghcr.io/ekenheim/strapi-bootstrap:5.65.0@sha256:a619a5b23359990e706754ddd84ef1e470910c7258a8495e52f7737f16db5c5f
           imagePullPolicy: Always
           command: ["/usr/local/bin/strapi-sync.sh"]
           volumeMounts:
@@ -55,7 +55,7 @@ spec:
               mountPath: /srv/app
       containers:
         - name: cms
-          image: ghcr.io/ekenheim/strapi-bootstrap:5.65.0@sha256:436ffeaec7ca9b9db8a8eb35149432403b4c26f74465e0a85a342e09e0b3d470
+          image: ghcr.io/ekenheim/strapi-bootstrap:5.65.0@sha256:a619a5b23359990e706754ddd84ef1e470910c7258a8495e52f7737f16db5c5f
           imagePullPolicy: Always
           command: ["/bin/sh", "-c"]
           args:

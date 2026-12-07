@@ -80,7 +80,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || steps.prctx.outputs.head_sha }}
 
       - name: Review
-        uses: misospace/pr-reviewer-action@0b6f37ba90268c06f7c6d3bb48488080c0a78b4a # v3.11.0
+        uses: misospace/pr-reviewer-action@7a1a4d8e61f3c18687696919d55b6369794a6f1f # v3.11.2
         with:
           github-token: ${{ github.token }}
           pr-number: ${{ github.event.pull_request.number || inputs.pr_number }}

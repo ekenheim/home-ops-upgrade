@@ -81,8 +81,8 @@
         "multi": false,
         "current": {
           "selected": true,
-          "text": "qwen38-flash-next",
-          "value": "qwen38-flash-next"
+          "text": "qwen4-35b-a3b",
+          "value": "qwen4-35b-a3b"
         }
       },
       {
@@ -111,7 +111,7 @@
       {
         "name": "slots",
         "label": "Parallel slots",
-        "description": "parallelSlots from the InferenceService -- not exported by llama.cpp, so it is a constant here. Keep in step with qwen38-flash-next.yaml.",
+        "description": "parallelSlots from the InferenceService -- not exported by llama.cpp, so it is a constant here. Keep in step with qwen4-35b-a3b.yaml.",
         "type": "constant",
         "query": "2",
         "hide": 2,
@@ -131,7 +131,7 @@
       {
         "name": "ctx_per_slot",
         "label": "Context per slot",
-        "description": "contextSize / parallelSlots from the InferenceService (262144 / 2). Keep in step with qwen38-flash-next.yaml.",
+        "description": "contextSize / parallelSlots from the InferenceService (262144 / 2). Keep in step with qwen4-35b-a3b.yaml.",
         "type": "constant",
         "query": "131072",
         "hide": 2,

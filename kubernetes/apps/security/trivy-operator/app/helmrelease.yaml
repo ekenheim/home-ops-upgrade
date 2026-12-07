@@ -56,7 +56,7 @@ spec:
       # already serves Envoy Gateway here.
       registry: mirror.gcr.io
       repository: aquasec/trivy-operator
-      tag: 0.36.1@sha256:05191a514247ae644dd5cc71306a94f44faff0a6a3fa817235911b911ecebcb9
+      tag: 0.37.0@sha256:4dfe61ed257069e865b695f4bf9b7a03c858507aa14a281358902c7716048a46
     # Every namespace. Churn is cut by label below rather than by namespace,
     # so the long-lived workloads in actions-runner-system and datasci are
     # still scanned.

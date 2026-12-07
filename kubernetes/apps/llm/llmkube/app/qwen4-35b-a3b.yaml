@@ -39,9 +39,11 @@
 # The GGUF's architecture is `qwen4exp`, the same one Flash-Next runs on, and
 # the pinned toolbox image (build 13004 / commit a105b1924) served Flash-Next
 # on it until this change. Qwen4 itself needs ggml-org/llama.cpp#33626;
-# community guides put the floor at build 12966-12969. That the build is past
-# it is inferred from the build number, not from loading this file: the first
-# start is the test.
+# community guides put the floor at build 12966-12969, where a too-old build
+# fails with "unknown pre-tokenizer type: 'qwen4'". The pinned libllama
+# carries both the `qwen4exp` graph and the `qwen4` string (grep -a on
+# /usr/lib64/libllama.so.1, 2026-12-07). That is still not a load of this
+# file: the first start is the test.
 #
 # Everything the Flash-Next file says about this architecture on HIP still
 # applies: no sparse flash attention (decode cost grows with the context in
@@ -90,8 +92,9 @@
 #
 # Revert the commit that introduced this file. By hand: replicas 0 here,
 # replicas 1 in qwen38-flash-next.yaml, and in litellm's `&worker4` anchor
-# point model and api_base back at qwen38-flash-next. `high` is valid in both
-# templates, so the per-alias levels can stay.
+# point model and api_base back at qwen38-flash-next. The per-alias `high`
+# does not error there, but Flash-Next's template reads it as xhigh, so set
+# the thinking-on aliases back to `medium` too (a revert does all of this).
 #
 # DOWNLOAD
 #
@@ -232,3 +235,11 @@ spec:
 #   6. a long tool loop (a PR review on local-pool): early reports include the
 #      model repeating one tool call.
 #        https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/discussions/32
+#      A user on the card's sampling saw none, and nothing here sets
+#      sampling, so that is the first lever: thinking temp 1.0, top_p 0.95,
+#      top_k 20; non-thinking temp 0.7, top_p 0.8, top_k 20, presence 1.5.
+#   7. no Succeeded or Completed pod is left holding the llama-strix-gpu
+#      claim (the parked Flash-Next pod, the prefetch Job). One such pod made
+#      the controller-manager and scheduler rewrite the claim ~20 times a
+#      second in October:
+#        kubectl -n llm get resourceclaim llama-strix-gpu \n#          -o jsonpath='{.status.reservedFor}'

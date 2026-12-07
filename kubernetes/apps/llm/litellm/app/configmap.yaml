@@ -29,9 +29,10 @@ data:
       # see marimo.toml -- so thinking-off callers must use chat.
       #
       # A CALLER'S OWN reasoning_effort IS DROPPED for every worker4 entry
-      # (`additional_drop_params` on the anchor). litellm otherwise forwards
-      # the top-level field and llama.cpp hands it to the template (tested
-      # 2026-12-07: `minimal` on `self-hosted` came back as the server's 400).
+      # (`additional_drop_params` on the anchor). On /chat/completions litellm
+      # otherwise forwards the top-level field and llama.cpp hands it to the
+      # template (tested 2026-12-07: `minimal` on `self-hosted` came back as
+      # the server's 400; on /v1/responses it never arrived).
       # With this template that breaks two ways: hermes sends `medium` on
       # every turn, and any level other than `off` on a thinking-off alias is
       # a "conflicting thinking settings" error. So the alias decides, not
@@ -42,8 +43,8 @@ data:
       # model card recommends. Every response is capped at 16384 tokens
       # (--n-predict) including the thinking, so if answers start coming back
       # empty with finish_reason=length, go to `low` here before raising the
-      # cap. `high` and `low` are also valid on Flash-Next's template, which
-      # keeps a rollback to the anchor alone.
+      # cap. On a rollback to Flash-Next put these back to `medium`: its
+      # template accepts `high` but reads it as xhigh.
       #
       # The served id must match the InferenceService's --alias. Verify with:
       #   curl http://qwen4-35b-a3b.llm:8080/v1/models

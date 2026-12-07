@@ -150,8 +150,8 @@ data:
       # Raise this and contextSize together or the reactive-compaction loop
       # comes straight back.
       #
-      # 131072 -- qwen4-35b-a3b's contextSize 262144 / parallelSlots 2, the
-      # per-slot window on worker4 since 2026-10-17. This line is now load-
+      # 131072 -- qwen38-flash-next's contextSize 262144 / parallelSlots 2, half
+      # the model's native 262144 since 2026-10-17. This line is now load-
       # bearing: without it hermes falls back to 256,000, nearly twice the real
       # window, and the reactive-compaction loop above comes straight back.
       # compression.threshold 0.50 now compacts at ~64k.

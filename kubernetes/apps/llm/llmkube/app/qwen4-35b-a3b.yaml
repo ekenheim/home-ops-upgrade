@@ -28,9 +28,11 @@
 # There is no SWE-bench Pro number for it, which is what picked Flash-Next.
 # Those rows compare full-precision weights; here it is Q6 against Q3.
 #
-# SPEED IS UNMEASURED HERE. Other people's Ryzen AI Max+ 395 boxes on ROCm
-# report 30-42 t/s generation and ~850 t/s prefill (Flash-Next: ~23 / ~530 by
-# the same kind of source). Measure on this node before quoting either.
+# SPEED, MEASURED HERE 2026-12-07 (pod 3 minutes old, one slot, thinking off):
+#   generation  42.4 t/s   three runs of ~600 tokens, identical to 0.1
+#   prefill     1098 t/s   one 26k-token prompt
+# Flash-Next was never measured on this node; its ~23 / ~530 were other
+# people's boxes. The same sources put this model at 30-42 / ~850:
 #   https://github.com/smfworks/qwen4-strix-halo
 #   https://blog.zakaria.lu/qwen4-35b-a3b-on-a-strix-halo-apu-41-tok-s-37-with-mtp-and-a-75k-token-needle
 #
@@ -42,8 +44,8 @@
 # community guides put the floor at build 12966-12969, where a too-old build
 # fails with "unknown pre-tokenizer type: 'qwen4'". The pinned libllama
 # carries both the `qwen4exp` graph and the `qwen4` string (grep -a on
-# /usr/lib64/libllama.so.1, 2026-12-07). That is still not a load of this
-# file: the first start is the test.
+# /usr/lib64/libllama.so.1, 2026-12-07), and the file loaded and served on
+# the first start.
 #
 # Everything the Flash-Next file says about this architecture on HIP still
 # applies: no sparse flash attention (decode cost grows with the context in
@@ -72,13 +74,15 @@
 # Q3 up, so this is headroom rather than a measured need; Q8_K_XL (58 GiB) is
 # the step up and Q4_K_XL (33.8 GiB) the step down if speed matters more.
 #
-# BUDGET -- ESTIMATED, NOT MEASURED
+# BUDGET -- MEASURED 2026-12-07 (pod 3 minutes old, longest prompt so far 26k)
 #
-#   GTT    ~40 GiB  = weights 28.4 + mmproj 0.84 + KV and compute ~10
-#   anon   ~30 GiB  = the 20.3 GiB n-gram table (this build keeps it in an
-#                     anonymous CPU buffer, see the Flash-Next file) + ~9
-# Flash-Next measured 63 + 34. Re-measure (mem_info_gtt_used, pod RSS, host
-# MemAvailable) and correct the memory request below.
+#   GTT (mem_info_gtt_used)   35.2 GiB
+#   llama-server RSS          23.8 GiB  of which only 2.6 GiB is anonymous;
+#                                       the rest is the n-gram table
+#   host MemAvailable         58.3 GiB  (Flash-Next: 10.5, then ~22)
+# About 59 GiB in all against Flash-Next's ~97. This is an early reading:
+# take it again after both slots have held long sessions before lowering the
+# memory request below.
 #
 # WINDOW: 131072 PER SLOT, UNCHANGED
 #
@@ -193,10 +197,10 @@ spec:
     cpu: "500m"
     # The request must be the WHOLE footprint, GTT included: GTT is not
     # charged to the pod cgroup, so a low request lets the scheduler place a
-    # second model into memory the GPU already pinned. ~40 GiB GTT + ~30 GiB
-    # anon by the BUDGET estimate above; 76Gi leaves a margin until it is
-    # measured. The operator sets limit = request, and the cgroup only ever
-    # sees the CPU-side ~30 GiB.
+    # second model into memory the GPU already pinned. 35 GiB GTT + 24 GiB
+    # RSS measured on a fresh pod (BUDGET above); 76Gi keeps a margin until
+    # it is re-measured under load. The operator sets limit = request, and
+    # the cgroup only ever sees the CPU-side ~24 GiB.
     memory: 76Gi
   endpoint:
     port: 8080
@@ -219,8 +223,9 @@ spec:
     #   --spec-type draft-mtp --spec-draft-n-max 2
     # None of unsloth's --lazy-mode / --load-mode / -ot flags either:
     # Flash-Next ran this architecture on the defaults.
-# VERIFY BEFORE CALLING THE ROLLOUT DONE -- each of these has failed silently
-# on a previous model here:
+# VERIFY AFTER A MODEL, QUANT OR IMAGE CHANGE -- each of these has failed
+# silently on a previous model here. 1-5 and 7 passed on 2026-12-07; 6 (a
+# long tool loop) and an image prompt were not run:
 #   1. /v1/models lists qwen4-35b-a3b; capabilities include multimodal
 #   2. tool call -> finish_reason "tool_calls" (the probe in ornith-35b.yaml,
 #      with "model":"qwen4-35b-a3b"). A 400 about the parser means the chat

@@ -20,6 +20,36 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and its parents, so the step below can list the
+          # files this PR changes.
+          fetch-depth: 2
+
+      # Istio's chart repository is a public Google Cloud bucket. On
+      # 2026-12-08 it began answering 403 to everyone, and because the test
+      # runs `helm repo update` for it, every PR failed this required check
+      # on three HelmReleases it did not touch. While the index is
+      # unreachable, this step removes those three from the checkout so the
+      # other HelmReleases are still tested. It changes nothing when the
+      # index answers 200. A PR that changes Istio is not skipped: it fails
+      # here, because it would otherwise merge without being rendered.
+      - name: Skip Istio charts while their repository is down
+        run: |
+          url=https://istio-release.storage.googleapis.com/charts/index.yaml
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
+            if [ "$code" = "200" ]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          if git diff --name-only HEAD^1 HEAD |
+            grep -qE '^kubernetes/(apps/istio-system/|flux/repositories/helm/istio\.yaml$)'; then
+            echo "::error::Istio's chart repository answers HTTP $code and this PR changes Istio, so it cannot be tested."
+            exit 1
+          fi
+          sed -i -E '/^[[:space:]]*- istio-(base|istiod|gateway)-ks\.yaml$/d'             kubernetes/apps/istio-system/kustomization.yaml
+          echo "::warning::Istio's chart repository answers HTTP $code. Not tested in this run: istio-base, istiod, istio-ingress."
 
       # Every past failure of this job was an upstream fetch (`helm repo
       # update` against a chart repo, a ghcr.io blob reset), not the PR, so

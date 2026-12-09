@@ -102,7 +102,7 @@ spec:
           bridge:
             image:
               repository: ghcr.io/roryeckel/wyoming_openai
-              tag: 0.10.0@sha256:568336f31f0714d61cd66ec7dda7d124fefce2a7664989d877b4aff051964944
+              tag: 0.11.0@sha256:5acc37723ee9423306dfb9e5a03b03065a5a32242260cf073d1fadbfa669b628
             # The image entrypoint is `python -m wyoming_openai`. It resolves
             # the TTS backend at startup and exits(1) if the endpoint is not
             # answering yet, so without this gate it crash-loops 2-3 times on

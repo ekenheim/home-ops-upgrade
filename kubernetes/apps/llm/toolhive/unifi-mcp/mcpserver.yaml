@@ -10,7 +10,7 @@ metadata:
 spec:
   groupRef:
     name: mcp-tools
-  image: ghcr.io/sirkirby/unifi-network-mcp:0.57.0@sha256:b06eb5d3065c5c3d266920a5c32f3aa551974fe975a24cc7341caf4a0359e8e8
+  image: ghcr.io/sirkirby/unifi-network-mcp:0.57.1@sha256:681ef137540e8691967bc94bf2cf2a7e41aab2991bf4aff107ab4fa48cef4aa6
   transport: streamable-http
   mcpPort: 3000
   audit:

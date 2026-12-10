@@ -7,7 +7,7 @@ spec:
   chart:
     spec:
       chart: prefect-server
-      version: 2026.12.10181250
+      version: 2026.12.10214655
       sourceRef:
         kind: HelmRepository
         name: prefect

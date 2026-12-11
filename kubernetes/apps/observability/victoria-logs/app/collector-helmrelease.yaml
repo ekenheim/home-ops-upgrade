@@ -32,7 +32,7 @@ spec:
     image:
       registry: quay.io
       repository: victoriametrics/vlagent
-      tag: v1.55.0@sha256:8a021af6e46f9fda22d3c7b7152617ef4c55cccd34c855735697083cd9d52e5d
+      tag: v1.56.0@sha256:e23adaea225dfbccb1c7667779e48389225b398570485b43d587e00c46312063
     remoteWrite:
       # Buffered on the node (hostPath /var/lib/vl-collector) while
       # victoria-logs is down; capped so a long outage cannot fill /var.

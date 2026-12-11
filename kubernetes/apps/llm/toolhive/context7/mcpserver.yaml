@@ -10,7 +10,7 @@ spec:
   # ToolHive's own build of @upstash/context7-mcp. The npm package is baked
   # into /app/node_modules, so the `npx` entrypoint resolves locally and does
   # NOT fetch from the registry at pod start (unlike arr-mcp in downloads).
-  image: ghcr.io/stacklok/dockyard/npx/context7:4.9.2@sha256:121f06ba1f81e20f5d498a2f2fde581fa9e355dd425e1595d02e7dd1d70f6544
+  image: ghcr.io/stacklok/dockyard/npx/context7:4.9.9@sha256:d14943361f3338bb8bb645fde0118a0709911aba2885fa766a7f57c9f002e71e
   # HTTP, not stdio. Every 4.x release is built on MCP SDK v2, whose stdio
   # entry pins the protocol era of the FIRST client for the process lifetime.
   # toolhive multiplexes all clients onto that one stdio pipe, so once Hermes

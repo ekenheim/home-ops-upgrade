@@ -948,6 +948,57 @@ data:
             enable_thinking: false
           order: 2
 
+      # --- coach-pool: openGym's AI Coach (apps/default/opengym), MiniMax-M4 first ---
+      # An ordered pool like kagent-chat: MiniMax-M4 on the flat plan at
+      # order 1, worker4 with thinking off (local-pool-chat's rung) at order 2,
+      # and no `fallbacks:` entry. The owner asked for M4 first with worker4 as
+      # the backup (2026-12-12); training data may go to MiniMax (see
+      # ../keys/opengym.yaml).
+      #
+      # The M4 rung is the `MiniMax-M4` alias's params: thinking cannot be
+      # switched off on M4, so the effort is pinned at `medium` in extra_body.
+      # M4 counts against the plan's weekly allowance only; once that is spent
+      # (402) or MiniMax is down, worker4 answers until the week resets.
+      #
+      # timeout 600 on the M4 rung: a Coach job is one long completion with
+      # thinking, so it needs room, but without a deployment timeout a hung
+      # call would run request_timeout x (1 + num_retries) = 3600 s before
+      # worker4 got its turn. UNTESTED when written, like the MiniMax-M4
+      # alias: lower it if plan design finishes well inside it, raise it if
+      # good answers are being cut off and handed to worker4.
+      #
+      # worker4 with thinking OFF: the server caps an answer at 16384 tokens
+      # including the thinking, so a long plan with thinking on can come back
+      # cut off. A prompt over 131072 skips this rung (enable_pre_call_checks)
+      # and fails if M4 has also failed.
+      - model_name: coach-pool
+        model_info:
+          mode: chat
+          max_input_tokens: 1000000
+          supports_function_calling: true
+          supports_vision: true
+          input_cost_per_token: 8.0e-07
+          output_cost_per_token: 3.1e-06
+        litellm_params:
+          model: openai/MiniMax-M4
+          api_base: https://api.minimax.io/v1
+          api_key: os.environ/MINIMAX_API_KEY
+          extra_body:
+            reasoning_effort: medium
+          timeout: 600
+          order: 1
+      - model_name: coach-pool
+        model_info:
+          mode: chat
+          max_input_tokens: 131072
+          supports_function_calling: true
+          supports_vision: true
+        litellm_params:
+          <<: *worker4
+          chat_template_kwargs:
+            enable_thinking: false
+          order: 2
+
       # --- opennutrition-vision: openNutrition's meal photos, MiniMax first ---
       # An ordered pool like kagent-chat: MiniMax-M4 on the flat plan at order
       # 1, worker4 with thinking off (local-pool-chat's rung) at order 2, and
@@ -1163,6 +1214,7 @@ data:
         # the 5090) fail over by `order:`. Nor do factory-fast, factory-agent and
         # factory-review: the 5090 first, then their hosted rungs, by `order:`.
         # Nor kagent-chat: MiniMax, then worker4, by `order:`.
+        # Nor coach-pool: MiniMax-M4, then worker4, by `order:`.
         # Nor opennutrition-vision: MiniMax-M4, then worker4, by `order:`.
       # A prompt over worker4's 131072 window is rejected by the pre-call check
       # before it reaches the pod. Send the local pools' long prompts to the

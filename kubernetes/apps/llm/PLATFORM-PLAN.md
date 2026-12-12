@@ -35,6 +35,7 @@ most scheduled jobs stay on Ornith (worker4), as they do on Jory's Strix box.
 | `reasoning-pool` | ChatGPT gpt-5.6-terra → MiniMax-M3 → Qwen4-35B-A3B | Planning. MiniMax is the flat-plan floor, worker4 the free one |
 | `implementation-pool` | MiniMax-M3.1-Flash → ChatGPT gpt-5.6-luna → Ornith | Carrying out a plan. MiniMax leads because it is the flat-rate capacity (Token Plan, 5-hour + weekly windows; see `apps/observability/exporters/minimax-quota-exporter/README.md`) |
 | `local-pool` / `local-pool-chat` | Ornith (thinking / no thinking) → MiniMax-M3-chat | Cheap, private-first work with a cloud fallback for when worker4 is down |
+| `coach-pool` | MiniMax-M4 → Qwen4-35B-A3B (no thinking) | openGym's AI Coach. M4 leads for the stronger plan; worker4 answers when M4 fails or the weekly allowance is spent |
 | `opennutrition-vision` | MiniMax-M4 (low effort) → Ornith (no thinking) | openNutrition's meal photos only. MiniMax first, so every photo leaves the house |
 | `auto` | classifier on `fast` → `local-pool-chat` / `MiniMax-M3-chat` / `reasoning-pool` | Interactive clients only. Never reaches `frontier-pool` |
 

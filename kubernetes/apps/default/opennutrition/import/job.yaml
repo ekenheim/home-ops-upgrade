@@ -1,0 +1,29 @@
+---
+# One-off shell for openNutrition's import tools (see README.md). Not applied by Flux. Removes
+# itself: the Job ends after an hour
+# and is deleted five minutes later. Keep the tag equal to the app's.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: opennutrition-tools
+  namespace: default
+spec:
+  ttlSecondsAfterFinished: 300
+  activeDeadlineSeconds: 3600
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: tools
+          image: ghcr.io/duartesantos8/opennutrition-tools:0.3.2
+          command: ["sleep", "3500"]
+          envFrom:
+            - secretRef:
+                name: opennutrition-db-secret
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256M
+            limits:
+              memory: 2G

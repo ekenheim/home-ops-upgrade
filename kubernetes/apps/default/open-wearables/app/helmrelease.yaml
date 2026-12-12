@@ -1,0 +1,190 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app open-wearables
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    # One backend image runs three roles; the start command picks the role.
+    # Keep the backend and frontend tags on the same release.
+    controllers:
+      api:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image: &backendImage
+              repository: docker.io/themomentum/open-wearables-backend
+              tag: 0.11.0
+            # Applies migrations and seed scripts, then serves the API.
+            command: ["scripts/start/app.sh"]
+            env: &backendEnv
+              TZ: Europe/Stockholm
+              # production: refuses the default admin password.
+              ENVIRONMENT: production
+              API_PORT: "8000"
+              # Public addresses of the portal and the API. Provider OAuth
+              # redirects and the phone SDK use API_BASE_URL.
+              FRONTEND_URL: "https://open-wearables.${SECRET_DOMAIN}"
+              API_BASE_URL: "https://open-wearables-api.${SECRET_DOMAIN}"
+              CORS_ORIGINS: '["https://open-wearables.${SECRET_DOMAIN}"]'
+              # The cluster's shared Dragonfly: Celery broker and cache. DB 4 is
+              # this app's own (0, 2 and 3 are taken).
+              REDIS_HOST: dragonfly.database.svc.cluster.local
+              REDIS_PORT: "6379"
+              REDIS_DB: "4"
+              SENTRY_ENABLED: "false"
+              # No anonymous usage pings from this instance.
+              TELEMETRY_ENABLED: "false"
+              # No svix-server here, so outgoing webhooks stay off.
+              OUTGOING_WEBHOOKS_ENABLED: "false"
+              PYTHONPYCACHEPREFIX: /tmp/pycache
+            envFrom: &backendEnvFrom
+              - secretRef:
+                  name: open-wearables-secret
+              - secretRef:
+                  name: open-wearables-db-secret
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /openapi.json
+                    port: 8000
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                spec:
+                  # The port opens only after migrations and seed scripts finish.
+                  failureThreshold: 60
+                  periodSeconds: 10
+            resources:
+              requests:
+                cpu: 25m
+                memory: 384M
+              limits:
+                memory: 1G
+      worker:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image: *backendImage
+            # Celery workers. Waits for the API's migrations, exits if they are
+            # not done in time and is restarted.
+            command: ["scripts/start/worker.sh"]
+            env: *backendEnv
+            envFrom: *backendEnvFrom
+            resources:
+              requests:
+                cpu: 25m
+                memory: 512M
+              limits:
+                memory: 2G
+        pod:
+          # Lets running syncs finish on a stop.
+          terminationGracePeriodSeconds: 120
+      beat:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # Exactly one scheduler, never two during a rollout.
+        strategy: Recreate
+        containers:
+          app:
+            image: *backendImage
+            command: ["scripts/start/beat.sh"]
+            env: *backendEnv
+            envFrom: *backendEnvFrom
+            resources:
+              requests:
+                cpu: 10m
+                memory: 256M
+              limits:
+                memory: 512M
+      frontend:
+        containers:
+          app:
+            image:
+              repository: docker.io/themomentum/open-wearables-frontend
+              tag: 0.11.0
+            env:
+              TZ: Europe/Stockholm
+              # The API address a browser or phone is shown.
+              VITE_API_URL: "https://open-wearables-api.${SECRET_DOMAIN}"
+              # The portal server's own hop to the API stays in the cluster.
+              API_URL: "http://open-wearables-api.default.svc.cluster.local:8000"
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128M
+              limits:
+                memory: 512M
+    service:
+      api:
+        controller: api
+        ports:
+          http:
+            port: 8000
+      frontend:
+        controller: frontend
+        ports:
+          http:
+            port: 3000
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: "Home"
+          gethomepage.dev/name: "Open Wearables"
+          gethomepage.dev/icon: "mdi-watch"
+          gethomepage.dev/description: "Wearable health data in one API"
+        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: frontend
+                port: 3000
+      api:
+        hostnames: ["{{ .Release.Name }}-api.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: api
+                port: 8000

@@ -15,6 +15,7 @@ resources:
   #- ./memos/ks.yaml
   - ./it-tools/ks.yaml
   - ./opennutrition/ks.yaml
+  - ./open-wearables/ks.yaml
   - ./outline/ks.yaml
   - ./paperless/ks.yaml
   - ./paperless-gpt/ks.yaml

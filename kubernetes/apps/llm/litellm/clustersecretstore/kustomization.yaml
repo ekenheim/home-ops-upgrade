@@ -8,3 +8,4 @@ resources:
   #- ./agent-lab.yaml
   - ./paperless-gpt.yaml
   - ./karakeep.yaml
+  - ./opennutrition.yaml

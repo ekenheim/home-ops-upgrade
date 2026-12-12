@@ -19,4 +19,5 @@ resources:
   - ./paperless-gpt.yaml
   - ./vane.yaml
   - ./karakeep.yaml
+  - ./opennutrition.yaml
   - ./kagent.yaml

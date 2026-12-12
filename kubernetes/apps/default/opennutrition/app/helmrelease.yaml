@@ -59,18 +59,17 @@ spec:
               AI_PROVIDER: openai-compatible
               OPENAI_COMPAT_BASE_URL: http://litellm.llm:4000/v1
               OPENAI_COMPAT_MODEL: local-pool-chat
-              # The key (llm/litellm/keys/opennutrition.yaml). Optional, so
-              # the diary starts before the key is minted or while the LLM
-              # platform is down; Reloader restarts the pod when it arrives.
-              OPENAI_COMPAT_API_KEY:
-                valueFrom:
-                  secretKeyRef:
-                    name: opennutrition-litellm
-                    key: OPENAI_COMPAT_API_KEY
-                    optional: true
             envFrom:
               - secretRef:
                   name: opennutrition-db-secret
+              # OPENAI_COMPAT_API_KEY (llm/litellm/keys/opennutrition.yaml).
+              # Optional, so the diary starts before the key is minted or
+              # while the LLM platform is down; Reloader restarts the pod when
+              # it arrives. envFrom, not secretKeyRef: app-template only
+              # allows `optional` here.
+              - secretRef:
+                  name: opennutrition-litellm
+                  optional: true
             probes:
               # Liveness stays the chart's plain TCP check; the health route
               # decides readiness only.

@@ -27,6 +27,19 @@ spec:
     # 2026-10-01 and its replacement arrives with a new disk, so the rule
     # would only have excluded a healthy node.
     defaultPodOptions:
+      # Lets the container write /chatgpt-auth. The image runs as uid/gid
+      # 65532 (nonroot); the volume and auth.json were created by root when
+      # the image still ran as root. From 2026-12-01 every write failed with
+      # "Permission denied", and it broke the grant for good: a refresh
+      # succeeded at OpenAI, the rotated single-use token could not be saved,
+      # and the old one on disk has answered 401 ever since. fsGroup makes
+      # the kubelet give the volume to group 65532 with group write.
+      #
+      # If the image changes its user again, auth.json stops being writable
+      # again: check `id` in the container against this number.
+      securityContext:
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
       # Makes connections to huggingface.co fail at once instead of hanging.
       #
       # The `rerank` model is `huggingface/...` (configmap.yaml). For that

@@ -948,6 +948,56 @@ data:
             enable_thinking: false
           order: 2
 
+      # --- opennutrition-vision: openNutrition's meal photos, MiniMax first ---
+      # An ordered pool like kagent-chat: MiniMax-M4 on the flat plan at order
+      # 1, worker4 with thinking off (local-pool-chat's rung) at order 2, and
+      # no `fallbacks:` entry. Not a MiniMax-M4 -> local-pool-chat fallback:
+      # that would also catch openGym's direct MiniMax-M4 calls.
+      #
+      # MiniMax first for the estimate's quality (owner, 2026-12-12, who
+      # decided the same day that what he eats may go to MiniMax): every
+      # photo now leaves the house, not only when worker4 is down.
+      #
+      # `low` effort, not the MiniMax-M4 alias's `medium`: M4 cannot stop
+      # thinking, and this is one photo to one small JSON object while a
+      # person waits. The app sends no max_tokens, so thinking cannot use up
+      # the answer's room.
+      #
+      # timeout 60: a hung or overloaded call moves to worker4 after
+      # 2 x 60 s. The app gives up after AI_TIMEOUT_MS, set to 300 s in its
+      # HelmRelease so the worker4 rung still has time to answer.
+      #
+      # A 200 with an empty or invalid answer does NOT fail over; the app
+      # shows the analysis as failed. UNTESTED when written: that M4 takes an
+      # image and `response_format: json_object` through this gateway.
+      # Costs are list price; M4 runs down the plan's weekly allowance
+      # faster than M3 (see the MiniMax-M4 alias).
+      - model_name: opennutrition-vision
+        model_info:
+          mode: chat
+          max_input_tokens: 1000000
+          supports_vision: true
+          input_cost_per_token: 8.0e-07
+          output_cost_per_token: 3.1e-06
+        litellm_params:
+          model: openai/MiniMax-M4
+          api_base: https://api.minimax.io/v1
+          api_key: os.environ/MINIMAX_API_KEY
+          extra_body:
+            reasoning_effort: low
+          timeout: 60
+          order: 1
+      - model_name: opennutrition-vision
+        model_info:
+          mode: chat
+          max_input_tokens: 131072
+          supports_vision: true
+        litellm_params:
+          <<: *worker4
+          chat_template_kwargs:
+            enable_thinking: false
+          order: 2
+
       # --- auto: classifier routing for interactive clients only ---
       # LLM classifier on `fast` (local, free, in every request's path). It
       # never routes to frontier-pool, so it cannot eat the capped plans that
@@ -1113,6 +1163,7 @@ data:
         # the 5090) fail over by `order:`. Nor do factory-fast, factory-agent and
         # factory-review: the 5090 first, then their hosted rungs, by `order:`.
         # Nor kagent-chat: MiniMax, then worker4, by `order:`.
+        # Nor opennutrition-vision: MiniMax-M4, then worker4, by `order:`.
       # A prompt over worker4's 131072 window is rejected by the pre-call check
       # before it reaches the pod. Send the local pools' long prompts to the
       # same cloud floor instead of failing them; `auto` routes SIMPLE to

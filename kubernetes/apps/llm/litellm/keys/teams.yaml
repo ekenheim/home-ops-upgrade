@@ -124,6 +124,8 @@ spec:
     - MiniMax-M3.1-Flash-Preview
     # The flagship, for the opengym key (the Coach's plan design).
     - MiniMax-M4
+    # MiniMax-M4 first, then worker4: the opennutrition key's meal photos.
+    - opennutrition-vision
 ---
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMTeam

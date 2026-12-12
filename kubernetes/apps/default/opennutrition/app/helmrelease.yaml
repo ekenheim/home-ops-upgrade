@@ -49,16 +49,19 @@ spec:
               # guess gym.<domain>.
               OPENGYM_URL: "https://opengym.${SECRET_DOMAIN}"
               # AI meal photos and label scans through the LiteLLM gateway.
-              # `local-pool-chat` is worker4's vision model with thinking off,
-              # and MiniMax-M3 when worker4 is down, so a photo can leave the
-              # house (owner's choice, 2026-12-12; `fast` is the worker4-only
-              # alias). The app asks each user to agree once: it counts every
-              # openai-compatible provider as a third party. An admin's choice
-              # in Settings, AI meal photos replaces these three and the key
-              # below.
+              # `opennutrition-vision` is MiniMax-M4 first and worker4's vision
+              # model when MiniMax is down, so every photo leaves the house
+              # (owner's choice, 2026-12-12; `local-pool-chat` is worker4
+              # first, `fast` worker4 only). The app asks each user to agree
+              # once: it counts every openai-compatible provider as a third
+              # party. An admin's choice in Settings, AI meal photos replaces
+              # these three and the key below.
               AI_PROVIDER: openai-compatible
               OPENAI_COMPAT_BASE_URL: http://litellm.llm:4000/v1
-              OPENAI_COMPAT_MODEL: local-pool-chat
+              OPENAI_COMPAT_MODEL: opennutrition-vision
+              # The app's default is 120 s, which is also how long the gateway
+              # waits on MiniMax (2 x 60 s) before it tries worker4.
+              AI_TIMEOUT_MS: "300000"
             envFrom:
               - secretRef:
                   name: opennutrition-db-secret

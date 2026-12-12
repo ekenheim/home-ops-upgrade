@@ -1,0 +1,131 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app opennutrition
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  dependsOn:
+    - name: rook-ceph-cluster
+      namespace: rook-ceph
+    - name: volsync
+      namespace: storage
+  values:
+    controllers:
+      opennutrition:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/duartesantos8/opennutrition
+              tag: 0.3.2
+            env:
+              TZ: Europe/Stockholm
+              # The address people open. Passkeys are bound to it.
+              APP_URL: "https://{{ .Release.Name }}.${SECRET_DOMAIN}"
+              # Behind envoy: read each client's address from X-Forwarded-For.
+              TRUST_PROXY: "true"
+              # Migrations run on start (the image's default, stated here on purpose).
+              AUTO_MIGRATE: "true"
+              UPLOAD_DIR: /data/uploads
+              # Body-weight link to openGym. Set because the app would otherwise
+              # guess gym.<domain>.
+              OPENGYM_URL: "https://opengym.${SECRET_DOMAIN}"
+            envFrom:
+              - secretRef:
+                  name: opennutrition-db-secret
+            probes:
+              # Liveness stays the chart's plain TCP check; the health route
+              # decides readiness only.
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: 3000
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                spec:
+                  # Room for the first run's migrations.
+                  failureThreshold: 30
+                  periodSeconds: 10
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 15m
+                memory: 256M
+              limits:
+                memory: 1G
+        pod:
+          securityContext:
+            # 568 matches the volsync mover. The image's own `app` user has no
+            # fixed numeric id, so runAsNonRoot needs one named here.
+            runAsUser: 568
+            runAsGroup: 568
+            runAsNonRoot: true
+            fsGroup: 568
+            fsGroupChangePolicy: OnRootMismatch
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: 3000
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: "Home"
+          gethomepage.dev/name: "openNutrition"
+          gethomepage.dev/icon: "mdi-food-apple"
+          gethomepage.dev/description: "Food, supplement & body-weight tracker"
+        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: 3000
+    persistence:
+      # Meal photos people choose to keep.
+      data:
+        existingClaim: *app
+        globalMounts:
+          - path: /data
+      # The image's files belong to its own user; Next.js writes its cache here.
+      cache:
+        type: emptyDir
+        globalMounts:
+          - path: /app/.next/cache
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

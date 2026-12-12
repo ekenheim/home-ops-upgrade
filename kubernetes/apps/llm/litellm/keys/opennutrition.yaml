@@ -1,0 +1,26 @@
+---
+# openNutrition (default/opennutrition): meal photos and photographed
+# nutrition labels, read by worker4's vision model. Food photos are personal
+# data, so the key is in the `home` team (no cloud alias at all) and lists
+# only `fast`: worker4's model with thinking off and vision.
+#
+# No budget (`fast` costs nothing). One request at a time and a low rpm: a
+# person photographs a handful of meals a day, and this must not take both of
+# worker4's slots from Home Assistant and the agents.
+#
+# Read from `default` through litellm-key-secrets-opennutrition
+# (../clustersecretstore/opennutrition.yaml).
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMVirtualKey
+metadata:
+  name: opennutrition
+spec:
+  proxyRef: litellm-admin
+  keyAlias: opennutrition
+  teamID: home
+  secretName: litellm-key-opennutrition
+  secretKey: api-key
+  models:
+    - fast
+  maxParallelRequests: 1
+  rpmLimit: 10

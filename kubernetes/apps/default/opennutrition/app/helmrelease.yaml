@@ -48,6 +48,25 @@ spec:
               # Body-weight link to openGym. Set because the app would otherwise
               # guess gym.<domain>.
               OPENGYM_URL: "https://opengym.${SECRET_DOMAIN}"
+              # AI meal photos and label scans: worker4's vision model through
+              # the LiteLLM gateway, same as Karakeep's image tagging. `fast`
+              # is thinking off with vision and has no cloud fallback, so a
+              # photo never leaves the cluster. The app still asks each user
+              # to agree once: it counts every openai-compatible provider as a
+              # third party. An admin's choice in Settings, AI meal photos
+              # replaces these three and the key below.
+              AI_PROVIDER: openai-compatible
+              OPENAI_COMPAT_BASE_URL: http://litellm.llm:4000/v1
+              OPENAI_COMPAT_MODEL: fast
+              # The key (llm/litellm/keys/opennutrition.yaml). Optional, so
+              # the diary starts before the key is minted or while the LLM
+              # platform is down; Reloader restarts the pod when it arrives.
+              OPENAI_COMPAT_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: opennutrition-litellm
+                    key: OPENAI_COMPAT_API_KEY
+                    optional: true
             envFrom:
               - secretRef:
                   name: opennutrition-db-secret

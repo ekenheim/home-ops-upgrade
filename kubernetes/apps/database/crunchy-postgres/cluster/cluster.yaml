@@ -225,6 +225,13 @@ spec:
       databases: ["litellm"]
       password:
         type: AlphaNumeric
+    # openNutrition (default ns). Its first migration runs
+    # CREATE EXTENSION pg_trgm, a trusted extension the database owner may
+    # create, so no superuser step is needed.
+    - name: "opennutrition"
+      databases: ["opennutrition"]
+      password:
+        type: AlphaNumeric
     # agent-factory's run ledger (apps/agent-lab). Read only by the
     # orchestrator in agent-control, through agentlab-db-secret.
     #

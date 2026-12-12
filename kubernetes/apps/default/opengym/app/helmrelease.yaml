@@ -1,0 +1,148 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app opengym
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  dependsOn:
+    - name: rook-ceph-cluster
+      namespace: rook-ceph
+    - name: volsync
+      namespace: storage
+  values:
+    controllers:
+      opengym:
+        # One replica, one writer: the API keeps everything as files under /data.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          # Passkey auth + per-user data. Keep the api and web tags on the same release.
+          api:
+            image:
+              repository: ghcr.io/duartesantos8/opengym-api
+              tag: 1.4.6
+            env:
+              TZ: Europe/Stockholm
+              PORT: "3000"
+              DATA_DIR: /data
+              # Passkeys are bound to this exact hostname.
+              RP_ID: "{{ .Release.Name }}.${SECRET_DOMAIN}"
+              ORIGIN: "https://{{ .Release.Name }}.${SECRET_DOMAIN}"
+              RP_NAME: openGym
+              # The first profile registered on the empty instance becomes its admin.
+              FIRST_USER_ADMIN: "1"
+              # TRUST_PROXY stays off: in a shared pod the web container reports the
+              # gateway's address, so it would add nothing (upstream kubernetes/deployment.yaml).
+            probes:
+              liveness: &apiProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health
+                    port: 3000
+                  initialDelaySeconds: 10
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *apiProbe
+            securityContext:
+              # Matches the volsync mover (568), so backups can read what the API writes.
+              runAsUser: 568
+              runAsGroup: 568
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 15m
+                memory: 128M
+              limits:
+                memory: 512M
+          # nginx: serves the frontend and proxies /api to the api container.
+          web:
+            image:
+              repository: ghcr.io/duartesantos8/opengym-web
+              tag: 1.4.6
+            env:
+              # The image runs as uid 101 and cannot bind 80 here.
+              NGINX_PORT: "8080"
+              # Same pod, so the API is on localhost and nginx needs no resolver.
+              BACKEND: 127.0.0.1
+              PORT: "3000"
+            probes:
+              liveness: &webProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: 8080
+                  initialDelaySeconds: 10
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *webProbe
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32M
+              limits:
+                memory: 128M
+        pod:
+          securityContext:
+            fsGroup: 568
+            fsGroupChangePolicy: OnRootMismatch
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: 8080
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: "Home"
+          gethomepage.dev/name: "openGym"
+          gethomepage.dev/icon: "mdi-dumbbell"
+          gethomepage.dev/description: "Workout & body-weight tracker"
+        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: 8080
+    persistence:
+      data:
+        existingClaim: *app
+        advancedMounts:
+          opengym:
+            api:
+              - path: /data

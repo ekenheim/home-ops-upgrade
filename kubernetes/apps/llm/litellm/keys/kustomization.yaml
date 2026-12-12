@@ -20,4 +20,5 @@ resources:
   - ./vane.yaml
   - ./karakeep.yaml
   - ./opennutrition.yaml
+  - ./opengym.yaml
   - ./kagent.yaml

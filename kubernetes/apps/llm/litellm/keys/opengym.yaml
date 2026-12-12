@@ -1,0 +1,35 @@
+---
+# openGym (default/opengym): the AI Coach, which designs a training plan and
+# reviews it from the logged workouts. Training, body weight and (opt-in)
+# health data are personal, so the key is in the `home` team (no cloud alias
+# at all) and lists only worker4's model: `fast` (thinking off, the one to
+# use) and `self-hosted` (thinking on, slower; the server caps an answer at
+# 16384 tokens including the thinking, so a long plan can come back cut off).
+#
+# No budget (both cost nothing). One request at a time and a low rpm: a Coach
+# job is a single long completion, and it must not take both of worker4's
+# slots from Home Assistant and the agents.
+#
+# NOT read through a ClusterSecretStore: openGym takes its Coach provider in
+# the app (Admin dashboard, AI Coach, "OpenAI-compatible endpoint"), not from
+# the environment, and keeps the key encrypted in /data/coach.json. The admin
+# pastes it once:
+#   kubectl -n llm get secret litellm-key-opengym \
+#     -o jsonpath='{.data.api-key}' | base64 -d
+# with endpoint http://litellm.llm:4000 and model `fast`. Pruning this CR
+# revokes the key; a re-enable mints a new one, which has to be pasted again.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMVirtualKey
+metadata:
+  name: opengym
+spec:
+  proxyRef: litellm-admin
+  keyAlias: opengym
+  teamID: home
+  secretName: litellm-key-opengym
+  secretKey: api-key
+  models:
+    - fast
+    - self-hosted
+  maxParallelRequests: 1
+  rpmLimit: 10

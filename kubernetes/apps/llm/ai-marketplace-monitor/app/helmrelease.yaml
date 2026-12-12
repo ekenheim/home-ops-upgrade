@@ -63,7 +63,7 @@ spec:
           seed-config:
             image: &image
               repository: ghcr.io/bopeng/ai-marketplace-monitor
-              tag: 0.10.16@sha256:3ec11f64ec804027b30eb4ba226eb4f0e0dd98fd0dd808e570d277fb5525b5a4
+              tag: 0.10.17@sha256:347c9d7e4b73878db1b2f25659b11bcd395c3c08d6d1787e137280c118e82f12
             # Copy the starter only if there is no config yet; see
             # configmap.yaml. No braces or positional parameters in here: Flux
             # envsubst runs over this file too.

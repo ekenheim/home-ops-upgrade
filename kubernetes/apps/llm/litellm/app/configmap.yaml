@@ -524,6 +524,41 @@ data:
           model: ollama_chat/*
           api_base: http://192.168.1.182:11434
           timeout: 600
+      # MiniMax-M4, the flagship released 2026-12-03 (2.74T MoE, 1M window,
+      # multimodal), on the same plan key. An ADDITION, not a replacement for
+      # M3, for three reasons (platform.minimax.io/docs/guides/text-generation
+      # and /docs/m-plan/faq, read 2026-12-12):
+      #   - Thinking cannot be switched off. `thinking: {type: disabled}`, which
+      #     translate, MiniMax-M3, hindsight-consolidation and kagent-chat all
+      #     send, is a 400 on M4. Those stay on M3.
+      #   - With no effort given it thinks at `max`. The levels are low, medium,
+      #     high, xhigh, max; on this endpoint the field is `reasoning_effort`.
+      #     It goes in `extra_body`, as the thinking flag does on the M3 rungs:
+      #     a top-level reasoning_effort is dropped by drop_params on the
+      #     openai/ route. `medium` here; a caller cannot raise it.
+      #   - On the plan it counts against the weekly allowance only (no 5-hour
+      #     window below the Scale tier) and uses it up faster than M3. List
+      #     price is $0.80 / $3.10 per M tokens against M3's $0.30 / $1.20.
+      #     Watch the minimax-quota-exporter after pointing anything busy here.
+      # UNTESTED through this gateway when written: check that a call returns
+      # content and that the effort arrives (a `max` run is slow and long).
+      # No max_output_tokens: MiniMax's page does not state one for M4.
+      # Function calling and vision are declared from MiniMax's description
+      # ("natively multimodal", listed for the coding tools), not from a test.
+      - model_name: MiniMax-M4
+        model_info:
+          mode: chat
+          max_input_tokens: 1000000
+          supports_function_calling: true
+          supports_vision: true
+          input_cost_per_token: 8.0e-07
+          output_cost_per_token: 3.1e-06
+        litellm_params:
+          model: openai/MiniMax-M4
+          api_base: https://api.minimax.io/v1
+          api_key: os.environ/MINIMAX_API_KEY
+          extra_body:
+            reasoning_effort: medium
       # M3.1 Flash replaces M2.7, which MiniMax retires on 2026-11-18; from
       # 2026-10-19 plan requests for M2.5/M2.7 are routed to it anyway. Tool
       # calls verified on the chat endpoint 2026-10-17 (no reasoning_content
@@ -569,10 +604,13 @@ data:
           additional_drop_params: [temperature]
 
       # --- reasoning-pool: planning ---
-      # ChatGPT terra first, MiniMax-M3 the flat-plan floor, worker4
-      # (Qwen4-35B-A3B) the free one. 262k is worker4's per-slot window
-      # and the smallest rung's. Kimi K2.7 led and GLM-5.3-flash sat third
-      # until 2026-10-11 (see "Only plans that are actually bought" above).
+      # ChatGPT terra first, MiniMax-M4 the flat-plan floor (M3 until
+      # 2026-12-12; see the MiniMax-M4 alias for the effort and the quota),
+      # worker4 (Qwen4-35B-A3B) the free one. 262k is worker4's per-slot
+      # window and the smallest rung's. Kimi K2.7 led and GLM-5.3-flash sat
+      # third until 2026-10-11 (see "Only plans that are actually bought"
+      # above). Rollback of the middle rung: model openai/MiniMax-M3 and drop
+      # its extra_body.
       - model_name: reasoning-pool
         model_info:
           mode: chat
@@ -590,9 +628,11 @@ data:
           supports_function_calling: true
           supports_vision: true
         litellm_params:
-          model: openai/MiniMax-M3
+          model: openai/MiniMax-M4
           api_base: https://api.minimax.io/v1
           api_key: os.environ/MINIMAX_API_KEY
+          extra_body:
+            reasoning_effort: medium
           order: 2
       - model_name: reasoning-pool
         model_info:

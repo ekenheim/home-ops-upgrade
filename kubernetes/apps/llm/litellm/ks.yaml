@@ -72,8 +72,8 @@ metadata:
 spec:
   # Per-consumer ClusterSecretStores that each read one litellm-key-<app>
   # out of `llm`: `litellm-key-secrets-agent-lab` for agent-control (off
-  # with agent-lab since 2026-10-18), `-paperless-gpt` and `-karakeep` for
-  # default (see clustersecretstore/). Like
+  # with agent-lab since 2026-10-18), `-paperless-gpt`, `-karakeep` and
+  # `-opennutrition` for default (see clustersecretstore/). Like
   # crunchy-postgres-stores, it needs only external-secrets. A consumer
   # dependsOn both this and `litellm-keys`, which mints the Secret it reads.
   path: ./kubernetes/apps/llm/litellm/clustersecretstore

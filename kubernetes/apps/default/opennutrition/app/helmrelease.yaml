@@ -48,9 +48,28 @@ spec:
               # Body-weight link to openGym. Set because the app would otherwise
               # guess gym.<domain>.
               OPENGYM_URL: "https://opengym.${SECRET_DOMAIN}"
+              # AI meal photos and label scans through the LiteLLM gateway.
+              # `local-pool-chat` is worker4's vision model with thinking off,
+              # and MiniMax-M3 when worker4 is down, so a photo can leave the
+              # house (owner's choice, 2026-12-12; `fast` is the worker4-only
+              # alias). The app asks each user to agree once: it counts every
+              # openai-compatible provider as a third party. An admin's choice
+              # in Settings, AI meal photos replaces these three and the key
+              # below.
+              AI_PROVIDER: openai-compatible
+              OPENAI_COMPAT_BASE_URL: http://litellm.llm:4000/v1
+              OPENAI_COMPAT_MODEL: local-pool-chat
             envFrom:
               - secretRef:
                   name: opennutrition-db-secret
+              # OPENAI_COMPAT_API_KEY (llm/litellm/keys/opennutrition.yaml).
+              # Optional, so the diary starts before the key is minted or
+              # while the LLM platform is down; Reloader restarts the pod when
+              # it arrives. envFrom, not secretKeyRef: app-template only
+              # allows `optional` here.
+              - secretRef:
+                  name: opennutrition-litellm
+                  optional: true
             probes:
               # Liveness stays the chart's plain TCP check; the health route
               # decides readiness only.

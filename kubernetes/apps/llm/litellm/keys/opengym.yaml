@@ -1,14 +1,21 @@
 ---
 # openGym (default/opengym): the AI Coach, which designs a training plan and
-# reviews it from the logged workouts. Training, body weight and (opt-in)
-# health data are personal, so the key is in the `home` team (no cloud alias
-# at all) and lists only worker4's model: `fast` (thinking off, the one to
-# use) and `self-hosted` (thinking on, slower; the server caps an answer at
-# 16384 tokens including the thinking, so a long plan can come back cut off).
+# reviews it from the logged workouts. The models it may pick:
+#   local-pool-chat  worker4 with thinking off, MiniMax-M3 when worker4 is
+#                    down or the prompt is over its window. The one to use.
+#   MiniMax-M3-chat  MiniMax directly, for a stronger plan than worker4's.
+#   fast             worker4 only, thinking off.
+#   self-hosted      worker4 only, thinking on, slower; the server caps an
+#                    answer at 16384 tokens including the thinking, so a long
+#                    plan can come back cut off.
 #
-# No budget (both cost nothing). One request at a time and a low rpm: a Coach
-# job is a single long completion, and it must not take both of worker4's
-# slots from Home Assistant and the agents.
+# In `assistants`, not `home`: the owner decided on 2026-12-12 that his
+# training data may go to MiniMax, and `home` lists no cloud alias on
+# purpose. `assistants` is not traced to Langfuse.
+#
+# One request at a time and a low rpm: a Coach job is a single long
+# completion, and it must not take both of worker4's slots from Home
+# Assistant and the agents, nor run down the MiniMax plan.
 #
 # NOT read through a ClusterSecretStore: openGym takes its Coach provider in
 # the app (Admin dashboard, AI Coach, "OpenAI-compatible endpoint"), not from
@@ -16,8 +23,9 @@
 # pastes it once:
 #   kubectl -n llm get secret litellm-key-opengym \
 #     -o jsonpath='{.data.api-key}' | base64 -d
-# with endpoint http://litellm.llm:4000 and model `fast`. Pruning this CR
-# revokes the key; a re-enable mints a new one, which has to be pasted again.
+# with endpoint http://litellm.llm:4000 and model `local-pool-chat`. Pruning
+# this CR revokes the key; a re-enable mints a new one, which has to be
+# pasted again.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMVirtualKey
 metadata:
@@ -25,10 +33,12 @@ metadata:
 spec:
   proxyRef: litellm-admin
   keyAlias: opengym
-  teamID: home
+  teamID: assistants
   secretName: litellm-key-opengym
   secretKey: api-key
   models:
+    - local-pool-chat
+    - MiniMax-M3-chat
     - fast
     - self-hosted
   maxParallelRequests: 1

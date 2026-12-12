@@ -1,12 +1,17 @@
 ---
 # openNutrition (default/opennutrition): meal photos and photographed
-# nutrition labels, read by worker4's vision model. Food photos are personal
-# data, so the key is in the `home` team (no cloud alias at all) and lists
-# only `fast`: worker4's model with thinking off and vision.
+# nutrition labels. It asks for `local-pool-chat`: worker4's model with
+# thinking off and vision first, MiniMax-M3 when worker4 is down or the
+# prompt is over its window (router_settings.fallbacks in
+# ../app/configmap.yaml). `fast` is listed too, for a worker4-only setup.
 #
-# No budget (`fast` costs nothing). One request at a time and a low rpm: a
-# person photographs a handful of meals a day, and this must not take both of
-# worker4's slots from Home Assistant and the agents.
+# In `assistants`, not `home`: the owner decided on 2026-12-12 that what he
+# eats may go to MiniMax, and `home` lists no cloud alias on purpose.
+# `assistants` is not traced to Langfuse.
+#
+# One request at a time and a low rpm: a person photographs a handful of
+# meals a day, and this must not take both of worker4's slots from Home
+# Assistant and the agents, nor run down the MiniMax plan.
 #
 # Read from `default` through litellm-key-secrets-opennutrition
 # (../clustersecretstore/opennutrition.yaml).
@@ -17,10 +22,11 @@ metadata:
 spec:
   proxyRef: litellm-admin
   keyAlias: opennutrition
-  teamID: home
+  teamID: assistants
   secretName: litellm-key-opennutrition
   secretKey: api-key
   models:
+    - local-pool-chat
     - fast
   maxParallelRequests: 1
   rpmLimit: 10

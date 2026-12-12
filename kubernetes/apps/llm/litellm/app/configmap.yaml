@@ -1121,6 +1121,17 @@ data:
 
     general_settings:
       health_check_endpoint: /v1/health
+      # Turns off the UI sign-in with username `admin` and the master key.
+      # UI_USERNAME / UI_PASSWORD are not set here, so that fallback was the
+      # only UI login, and the admin UI showed an "Environment-credential
+      # login is enabled" banner about it (v1.110.x). Sign in with a database
+      # user that has the proxy_admin role and its own password instead.
+      #
+      # The master key still works as a Bearer token on the API, which is what
+      # the operator's LiteLLMVirtualKey CRs use (keys/admin.yaml). If the
+      # admin user's password is lost, set a new one with POST /user/update
+      # and the master key, or remove this line.
+      disable_env_credential_login: true
       # Coordination Redis -- Dragonfly, db 3.
       #
       # Silences the admin-UI "No Redis configured" banner, but the banner

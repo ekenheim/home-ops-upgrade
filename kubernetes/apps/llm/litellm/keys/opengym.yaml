@@ -1,12 +1,14 @@
 ---
 # openGym (default/opengym): the AI Coach, which designs a training plan and
 # reviews it from the logged workouts. The models it may pick:
-#   local-pool-chat  worker4 with thinking off, MiniMax-M3 when worker4 is
-#                    down or the prompt is over its window. The one to use.
-#   MiniMax-M4       MiniMax's flagship directly, for a stronger plan than
-#                    worker4's. Always thinks (medium effort, set on the
-#                    alias) and uses the plan's weekly allowance faster than
-#                    M3, so pick it for plan design, not as the everyday model.
+#   coach-pool       MiniMax-M4 first (always thinks, medium effort), worker4
+#                    with thinking off when M4 fails or the plan's weekly
+#                    allowance is spent. The one to use (owner, 2026-12-12).
+#                    M4 uses the allowance faster than M3: watch the
+#                    minimax-quota-exporter.
+#   local-pool-chat  The other way round: worker4 with thinking off, MiniMax-M3
+#                    when worker4 is down or the prompt is over its window.
+#   MiniMax-M4       MiniMax's flagship directly, with no backup.
 #   fast             worker4 only, thinking off.
 #   self-hosted      worker4 only, thinking on, slower; the server caps an
 #                    answer at 16384 tokens including the thinking, so a long
@@ -26,7 +28,7 @@
 # pastes it once:
 #   kubectl -n llm get secret litellm-key-opengym \
 #     -o jsonpath='{.data.api-key}' | base64 -d
-# with endpoint http://litellm.llm:4000 and model `local-pool-chat`. Pruning
+# with endpoint http://litellm.llm:4000 and model `coach-pool`. Pruning
 # this CR revokes the key; a re-enable mints a new one, which has to be
 # pasted again.
 apiVersion: litellm.home-operations.com/v1alpha1
@@ -40,6 +42,7 @@ spec:
   secretName: litellm-key-opengym
   secretKey: api-key
   models:
+    - coach-pool
     - local-pool-chat
     - MiniMax-M4
     - fast

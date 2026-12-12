@@ -225,6 +225,11 @@ spec:
       databases: ["litellm"]
       password:
         type: AlphaNumeric
+    # Open Wearables (default ns).
+    - name: "open-wearables"
+      databases: ["open-wearables"]
+      password:
+        type: AlphaNumeric
     # openNutrition (default ns). Its first migration runs
     # CREATE EXTENSION pg_trgm, a trusted extension the database owner may
     # create, so no superuser step is needed.

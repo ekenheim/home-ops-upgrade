@@ -107,7 +107,8 @@ spec:
   members:
     - userID: default_user_id
       role: user
-  # Personal agents. Keys: openclaw (Git); hermes (Bitwarden).
+  # Personal agents and the owner's own trackers. Keys: openclaw,
+  # opennutrition, opengym (Git); hermes (Bitwarden).
   models:
     - self-hosted
     - review
@@ -121,6 +122,8 @@ spec:
     - MiniMax-M3-chat
     - MiniMax-M3-messages
     - MiniMax-M3.1-Flash-Preview
+    # The flagship, for the opengym key (the Coach's plan design).
+    - MiniMax-M4
 ---
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMTeam

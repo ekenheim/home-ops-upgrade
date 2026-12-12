@@ -3,7 +3,10 @@
 # reviews it from the logged workouts. The models it may pick:
 #   local-pool-chat  worker4 with thinking off, MiniMax-M3 when worker4 is
 #                    down or the prompt is over its window. The one to use.
-#   MiniMax-M3-chat  MiniMax directly, for a stronger plan than worker4's.
+#   MiniMax-M4       MiniMax's flagship directly, for a stronger plan than
+#                    worker4's. Always thinks (medium effort, set on the
+#                    alias) and uses the plan's weekly allowance faster than
+#                    M3, so pick it for plan design, not as the everyday model.
 #   fast             worker4 only, thinking off.
 #   self-hosted      worker4 only, thinking on, slower; the server caps an
 #                    answer at 16384 tokens including the thinking, so a long
@@ -38,7 +41,7 @@ spec:
   secretKey: api-key
   models:
     - local-pool-chat
-    - MiniMax-M3-chat
+    - MiniMax-M4
     - fast
     - self-hosted
   maxParallelRequests: 1

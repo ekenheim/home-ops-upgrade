@@ -33,8 +33,8 @@ spec:
       # provider litellm's get_model_info() fetches
       # https://huggingface.co/<model>/raw/main/config.json with a blocking
       # client, on the event loop (_get_max_position_embeddings in utils.py,
-      # v1.113.3). The egress policy drops that traffic, so the call waited
-      # 10 s on each of huggingface.co's four addresses: a 40 s freeze. The
+      # v1.113.3). The egress policy drops that traffic, so the call hung
+      # until its connect attempts timed out: a freeze of about 40 s. The
       # admin UI asks for it on every load (GET /v2/model/info), and the
       # liveness probe killed the container 30 s in. Three restarts on
       # 2026-12-12, each one a gateway outage of about a minute.

@@ -26,6 +26,30 @@ spec:
     # node whose worn SSD stalled etcd (2026-09-16); that board burnt out on
     # 2026-10-01 and its replacement arrives with a new disk, so the rule
     # would only have excluded a healthy node.
+    defaultPodOptions:
+      # Makes connections to huggingface.co fail at once instead of hanging.
+      #
+      # The `rerank` model is `huggingface/...` (configmap.yaml). For that
+      # provider litellm's get_model_info() fetches
+      # https://huggingface.co/<model>/raw/main/config.json with a blocking
+      # client, on the event loop (_get_max_position_embeddings in utils.py,
+      # v1.113.3). The egress policy drops that traffic, so the call waited
+      # 10 s on each of huggingface.co's four addresses: a 40 s freeze. The
+      # admin UI asks for it on every load (GET /v2/model/info), and the
+      # liveness probe killed the container 30 s in. Three restarts on
+      # 2026-12-12, each one a gateway outage of about a minute.
+      #
+      # With the name on loopback the connect is refused in ~10 ms and the
+      # lookup returns no max_tokens, which is what the timeout returned
+      # too. Rerank requests go to the in-cluster TEI server and never
+      # needed huggingface.co.
+      #
+      # Remove this once litellm stops making that call on the event loop,
+      # or if a model is added that has to reach huggingface.co.
+      hostAliases:
+        - ip: 127.0.0.1
+          hostnames:
+            - huggingface.co
     controllers:
       litellm:
         annotations:

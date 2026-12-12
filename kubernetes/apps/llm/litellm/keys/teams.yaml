@@ -126,6 +126,8 @@ spec:
     - MiniMax-M4
     # MiniMax-M4 first, worker4 the backup, for the opengym key.
     - coach-pool
+    # MiniMax-M4 first, then worker4: the opennutrition key's meal photos.
+    - opennutrition-vision
 ---
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMTeam

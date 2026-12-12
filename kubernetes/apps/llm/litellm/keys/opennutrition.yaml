@@ -1,12 +1,14 @@
 ---
 # openNutrition (default/opennutrition): meal photos and photographed
-# nutrition labels. It asks for `local-pool-chat`: worker4's model with
-# thinking off and vision first, MiniMax-M3 when worker4 is down or the
-# prompt is over its window (router_settings.fallbacks in
-# ../app/configmap.yaml). `fast` is listed too, for a worker4-only setup.
+# nutrition labels. It asks for `opennutrition-vision`: MiniMax-M4 first,
+# worker4's model with thinking off when MiniMax is down or capped (an
+# `order:` pool, see ../app/configmap.yaml). `local-pool-chat` (worker4
+# first, MiniMax-M3 behind it) and `fast` (worker4 only) stay on the key so
+# the app can be pointed back at worker4 without re-minting.
 #
 # In `assistants`, not `home`: the owner decided on 2026-12-12 that what he
-# eats may go to MiniMax, and `home` lists no cloud alias on purpose.
+# eats may go to MiniMax, and later that day that MiniMax should be the
+# primary. `home` lists no cloud alias on purpose.
 # `assistants` is not traced to Langfuse.
 #
 # One request at a time and a low rpm: a person photographs a handful of
@@ -26,6 +28,7 @@ spec:
   secretName: litellm-key-opennutrition
   secretKey: api-key
   models:
+    - opennutrition-vision
     - local-pool-chat
     - fast
   maxParallelRequests: 1

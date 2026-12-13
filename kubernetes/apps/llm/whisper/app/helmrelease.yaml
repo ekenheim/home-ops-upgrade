@@ -66,7 +66,7 @@ spec:
           fetch:
             image: &image
               repository: docker.io/kyuz0/amd-strix-halo-toolboxes
-              tag: vulkan-radv@sha256:68dd22e9712385fb826355c2c9834d0719e52b0befb55a8331632c4be534382f
+              tag: vulkan-radv@sha256:bb8a8aae173ff6aab763d48e44c645927a29d0ba1c28bfe59e3bb093bd2a9f4e
             command:
               - bash
               - -c

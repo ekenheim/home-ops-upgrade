@@ -139,8 +139,11 @@ spec:
                         values: ["mkdocs"]
                   topologyKey: kubernetes.io/hostname
         cronjob:
-          # Nightly: ornith is shared with hermes during the day.
-          schedule: "0 3 * * *"
+          # Nightly: ornith is shared with hermes during the day. 05:00 since
+          # 2026-12-13 (was 03:00) as a test: worker4 hard-reset during this
+          # job on most nights (02:11-03:06 UTC), so if the resets move to
+          # 04:00-05:00 UTC the job's inference load is the trigger.
+          schedule: "0 5 * * *"
           timeZone: "${TIMEZONE}"
           concurrencyPolicy: Forbid
           successfulJobsHistory: 1

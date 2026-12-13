@@ -38,7 +38,7 @@ spec:
           api:
             image:
               repository: ghcr.io/duartesantos8/opengym-api
-              tag: 1.4.6
+              tag: 1.4.7
             env:
               TZ: Europe/Stockholm
               PORT: "3000"

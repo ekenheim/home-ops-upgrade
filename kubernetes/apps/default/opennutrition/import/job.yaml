@@ -16,7 +16,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: tools
-          image: ghcr.io/duartesantos8/opennutrition-tools:0.3.2
+          image: ghcr.io/duartesantos8/opennutrition-tools:0.3.3
           command: ["sleep", "3500"]
           envFrom:
             - secretRef:

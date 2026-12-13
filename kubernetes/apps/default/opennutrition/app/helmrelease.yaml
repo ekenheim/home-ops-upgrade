@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: ghcr.io/duartesantos8/opennutrition
-              tag: 0.3.2
+              tag: 0.3.3
             env:
               TZ: Europe/Stockholm
               # The address people open. Passkeys are bound to it.

@@ -82,7 +82,7 @@ spec:
           web:
             image:
               repository: ghcr.io/duartesantos8/opengym-web
-              tag: 1.4.6
+              tag: 1.4.7
             env:
               # The image runs as uid 101 and cannot bind 80 here.
               NGINX_PORT: "8080"

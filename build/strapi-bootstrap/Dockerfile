@@ -1,7 +1,7 @@
 # Stage 1: scaffold a vanilla Strapi v5 project and install its dependencies.
 # This runs during CI/Docker build where there is no TTY — create-strapi-app
 # handles non-interactive environments with CI=true.
-FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS builder
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS builder
 
 RUN apk add --no-cache build-base gcc autoconf automake zlib-dev libpng-dev vips-dev git bash
 
@@ -56,7 +56,7 @@ RUN npm run build
 RUN rm -rf node_modules/@strapi/sdk-plugin node_modules/@strapi/pack-up
 
 # Stage 2: lean runtime image that ships the pre-built project as a seed template.
-FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 
 # `apk upgrade` takes Alpine's security fixes at build time instead of waiting
 # for the next node:24-alpine digest (the 5.58.0 image of 2026-10-14 still had

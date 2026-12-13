@@ -154,7 +154,7 @@ spec:
           redis:
             image:
               repository: docker.io/library/redis
-              tag: 8.12.2-alpine@sha256:eb37f58646a901dc7727cf448cae36daaefaba79de33b5058dab79aa4c04aefb
+              tag: 8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
             restartPolicy: Always
             # A cache and a Celery broker: no persistence, 127.0.0.1 only.
             # volatile-lru evicts only keys with a TTL (stream chunks, locks),

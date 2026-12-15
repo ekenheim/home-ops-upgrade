@@ -88,7 +88,7 @@ spec:
       web:
         image:
           repository: ghcr.io/langfuse/langfuse
-          tag: 4.98.0@sha256:20a501766b7b0d06e4f6f00482a6481f27d292889749918f8e504ca0041842ed
+          tag: 4.99.0@sha256:fe8515dcdbf7c3bc75ac5a48d644e76aad925f843c532cf30ffb381843896eed
         pod:
           additionalEnv:
             # First boot creates the org and the `litellm` project with a

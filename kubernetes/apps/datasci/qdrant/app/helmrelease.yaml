@@ -28,7 +28,7 @@ spec:
 
     image:
       repository: qdrant/qdrant
-      tag: v1.20.3
+      tag: v1.20.4
       pullPolicy: IfNotPresent
 
     service:

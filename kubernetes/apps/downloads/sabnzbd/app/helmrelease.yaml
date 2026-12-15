@@ -30,7 +30,7 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
-            image:
+            image: &image
               repository: ghcr.io/home-operations/sabnzbd
               tag: 5.2.0@sha256:94da7f63d4b60f7a7641494dc6f0d7a90468f4235dbc061e2dd4d1097c3a2619
             env:
@@ -60,6 +60,29 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 4Gi
+        # SABnzbd 5.2.0 refuses (403) every request that carries
+        # X-Forwarded-For while verify_xff_header is off, and Envoy adds that
+        # header to everything on the route. The ini on the PVC had it off.
+        # The option is protected: the API will not set it and the image has
+        # no env var for it, so it is set in the file before SABnzbd starts.
+        # With it on and xff_trusted_hosts empty, SABnzbd trusts the header
+        # from private ranges only, which covers the Envoy pods.
+        initContainers:
+          xff-header:
+            image: *image
+            command:
+              - /usr/bin/env
+              - bash
+              - -c
+              - |
+                f=/config/sabnzbd.ini
+                [[ -f "$f" ]] || exit 0
+                if grep -q '^verify_xff_header *=' "$f"; then
+                  sed -i -e 's|^verify_xff_header *=.*$|verify_xff_header = 1|' "$f"
+                else
+                  sed -i -e 's|^\[misc\]$|[misc]\nverify_xff_header = 1|' "$f"
+                fi
+                grep '^verify_xff_header' "$f"
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true

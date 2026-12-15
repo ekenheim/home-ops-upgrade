@@ -80,7 +80,11 @@ spec:
                 memory: 2Gi
               limits:
                 gpu.intel.com/i915: 1
-                memory: 8G
+                # Nightly loudness analysis runs one loudnorm filter per audio
+                # track, several files at once, at about 20 MiB per channel:
+                # a 29-track 5.1 file is ~3.5 GB. 8G was OOM-killed on four
+                # 25-track files in parallel (2026-12-15).
+                memory: 24Gi
         pod:
           annotations:
             descheduler.alpha.kubernetes.io/evict: "false"

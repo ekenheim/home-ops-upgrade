@@ -35,7 +35,7 @@ spec:
           init-config:
             image:
               repository: ghcr.io/kiwigrid/k8s-sidecar
-              tag: 2.14.5@sha256:0f529e683230904963f7e230ca19e28d4fd08bb72e9504be59b4a495d0d02d0b
+              tag: 2.14.7@sha256:2118cbf17b7d50ee948b66e0f38b3ccb867ea6293fa7142bf654cdf06faddd53
             env:
               FOLDER: /config
               LABEL: gatus.io/enabled

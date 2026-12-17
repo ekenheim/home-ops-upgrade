@@ -9,11 +9,13 @@ spec:
   interval: 30m
   chart:
     spec:
-      chart: gateway
-      version: 1.30.9
+      # Vendored from Istio 1.30.9: the upstream chart sources (gcr.io/istio-release
+      # and istio-release.storage.googleapis.com) refuse anonymous pulls since
+      # 2026-12-16. To upgrade, replace the .tgz with the new release's chart.
+      chart: ./kubernetes/apps/istio-system/istio/chart/gateway-1.30.9.tgz
       sourceRef:
-        kind: HelmRepository
-        name: istio
+        kind: GitRepository
+        name: home-kubernetes
         namespace: flux-system
   install:
     remediation:

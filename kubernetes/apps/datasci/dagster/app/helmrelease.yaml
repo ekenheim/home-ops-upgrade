@@ -16,10 +16,16 @@ spec:
         kind: HelmRepository
         name: dagster
         namespace: flux-system
+  # The chart's values.schema.json points at a remote schema
+  # (kubernetes-json-schema on raw.githubusercontent.com). Helm in
+  # helm-controller v1.7 refuses to resolve external $refs and fails the
+  # upgrade, so the values are not validated against the schema here.
   install:
+    disableSchemaValidation: true
     remediation:
       retries: 3
   upgrade:
+    disableSchemaValidation: true
     cleanupOnFail: true
     remediation:
       strategy: rollback

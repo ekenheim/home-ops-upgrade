@@ -14,7 +14,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 # fine, strict parser not, so exclude.
 files=$(grep -rlE '^kind:[[:space:]]+[A-Z]' kubernetes \
   --include='*.yaml' --include='*.yml' \
-  | grep -vE '\.sops\.|^kubernetes/bootstrap/|^kubernetes/flux/vars/|^kubernetes/templates/|system-upgrade-controller/plans/|/chart/.*/templates/|^kubernetes/apps/istio-system/istio/chart/' \
+  | grep -vE '\.sops\.|^kubernetes/bootstrap/|^kubernetes/flux/vars/|^kubernetes/templates/|system-upgrade-controller/plans/|/chart/.*/templates/' \
   || true)
 
 # Flux substitutes ${VAR} after the build, so raw manifests hold

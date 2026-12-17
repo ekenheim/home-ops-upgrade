@@ -11,8 +11,8 @@ spec:
     spec:
       # Vendored from Istio 1.30.9: the upstream chart sources (gcr.io/istio-release
       # and istio-release.storage.googleapis.com) refuse anonymous pulls since
-      # 2026-12-16. To upgrade, replace the chart directory with the new release.
-      chart: ./kubernetes/apps/istio-system/istio/chart/istiod
+      # 2026-12-16. To upgrade, replace the .tgz with the new release's chart.
+      chart: ./kubernetes/apps/istio-system/istio/chart/istiod-1.30.9.tgz
       sourceRef:
         kind: GitRepository
         name: home-kubernetes

@@ -24,7 +24,6 @@ resources:
   - ./grafana-community.yaml
   - ./growthbook.yaml
   - ./homepage.yaml
-  - ./istio.yaml
   - ./intel.yaml
   - ./itzg.yaml
   - ./jetstack.yaml

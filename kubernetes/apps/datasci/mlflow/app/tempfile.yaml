@@ -6,7 +6,7 @@ metadata:
 spec:
   containers:
   - name: mlflow
-    image: ghcr.io/ninerealmlabs/mlflow-server:3.18.0@sha256:677a5fb2d005750b6c88df4de9ec253e2c70ea7c1f99eb34a2248afd858dff3a
+    image: ghcr.io/ninerealmlabs/mlflow-server:3.18.1@sha256:d03e1f6b65c97c5328cc8f3294c9ba536d59e3229cae947bc7499d0ed910e1c5
     command: ["sleep", "3600"]  # This will keep the pod running for an hour
     env:
     - name: MLFLOW_BACKEND_STORE_URI

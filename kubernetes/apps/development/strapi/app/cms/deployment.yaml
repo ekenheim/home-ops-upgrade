@@ -47,7 +47,7 @@ spec:
         - name: ghcr-pull
       initContainers:
         - name: seed-and-schema
-          image: ghcr.io/ekenheim/strapi-bootstrap:5.66.0@sha256:96c64d894f3bee22a08c51d54fd69a3dd2bed2f735d974cc15fbbcd87a49f99f
+          image: ghcr.io/ekenheim/strapi-bootstrap:5.67.0@sha256:de13f5d732186387a62ed20b77d3edcd46885c06ca8e15253af06a5b342e1b41
           imagePullPolicy: Always
           command: ["/bin/sh", "-c"]
           args:
@@ -77,7 +77,7 @@ spec:
               readOnly: true
       containers:
         - name: cms
-          image: ghcr.io/ekenheim/strapi-bootstrap:5.66.0@sha256:96c64d894f3bee22a08c51d54fd69a3dd2bed2f735d974cc15fbbcd87a49f99f
+          image: ghcr.io/ekenheim/strapi-bootstrap:5.67.0@sha256:de13f5d732186387a62ed20b77d3edcd46885c06ca8e15253af06a5b342e1b41
           imagePullPolicy: Always
           command: ["/bin/sh", "-c"]
           args:

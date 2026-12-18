@@ -42,7 +42,7 @@ spec:
           app:
             image:
               repository: ghcr.io/joryirving/opencode
-              tag: 2.6.1@sha256:f9f6f64d54e74c497b05b0084b6792e47051ea8dc1daa6d864c0baf6a52be91e
+              tag: 2.6.3@sha256:268909839dc8ae415fad18407f879d3e8304889d3edb614c89f0ddf4bcbc2c28
             command: ["/etc/opencode/entrypoint.sh"]
             env:
               HOME: &home /home/opencode

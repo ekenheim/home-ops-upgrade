@@ -52,7 +52,7 @@ spec:
           perms:
             image:
               repository: docker.io/library/alpine
-              tag: 3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+              tag: 3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
             command: ["chmod", "+t", "/home/node"]
             securityContext:
               runAsUser: 0
@@ -61,7 +61,7 @@ spec:
           config:
             image:
               repository: docker.io/library/alpine
-              tag: 3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+              tag: 3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
             # Git is the source of truth: replace the config on every start and
             # make it read-only, so a Control UI edit cannot drift from git.
             command:

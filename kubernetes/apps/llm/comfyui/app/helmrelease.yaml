@@ -81,7 +81,7 @@ spec:
           app:
             image:
               repository: docker.io/yanwk/comfyui-boot
-              tag: rocm7@sha256:aae2ee8d80d307d084e118d500753e0b2f010f4c95a2fb3bfb5e34373f9e3b51
+              tag: rocm7@sha256:97e032c7273339e36c3de1055fe0e2bb88a4b341e28893a62eb937b5ce1a5376
             securityContext:
               privileged: true
             env:

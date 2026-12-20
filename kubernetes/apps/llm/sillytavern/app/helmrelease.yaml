@@ -54,7 +54,7 @@ spec:
           app:
             image:
               repository: ghcr.io/sillytavern/sillytavern
-              tag: 1.20.0@sha256:824c6b5c3f7df555494a36d57194952d9951db7b56ed5daa4e7cbbd3310a7363
+              tag: 1.20.1@sha256:80f7e48a34c6f7189cef14181ab1064ab790ab7b76c0d4d18da3077a24acda57
             env:
               TZ: "${TIMEZONE}"
               # In-container browser launch is a no-op that only logs errors.

@@ -48,7 +48,7 @@ spec:
           app:
             image:
               repository: ghcr.io/schlagmichdoch/pairdrop
-              tag: v1.11.3
+              tag: v1.11.5
             env:
               TZ: ${TIMEZONE}
             resources:

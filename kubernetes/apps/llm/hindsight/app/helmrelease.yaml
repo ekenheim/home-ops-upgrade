@@ -65,7 +65,7 @@ spec:
         # `-slim` ships no local models (~500 MB instead of ~9 GB). LLM,
         # embeddings and reranking are all external here, so nothing needs
         # torch or a model cache in this pod.
-        tag: 1.4.0-slim@sha256:a12132e2f284e70db28cd90302e27fd4fc0735f813586ec8bfb13aa1568fcd6b
+        tag: 1.4.1-slim@sha256:fd6b0aeab6a7e1dfd85d141659a419ffc0a9792b6491aa94736abb0086fcca42
       env:
         # --- LLM: the ChatGPT subscription, via Hindsight's own Codex provider ---
         #

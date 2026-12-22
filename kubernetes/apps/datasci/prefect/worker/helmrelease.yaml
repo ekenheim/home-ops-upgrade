@@ -8,7 +8,7 @@ spec:
   chart:
     spec:
       chart: prefect-worker
-      version: 2026.12.10214655
+      version: 2026.12.22183443
       sourceRef:
         kind: HelmRepository
         name: prefect

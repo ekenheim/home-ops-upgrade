@@ -36,7 +36,7 @@ spec:
           main:
             image:
               repository: cschranz/gpu-jupyter
-              tag: v1.11_cuda-13.0_ubuntu-24.04_python-only
+              tag: v1.12_cuda-13.4_ubuntu-26.04_python-only
             env:
               TZ: "Europe/Stockholm"
               SHUTDOWN_INACTIVE_KERNELS: "true"

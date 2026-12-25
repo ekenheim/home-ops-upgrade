@@ -35,7 +35,7 @@ spec:
       image:
         registry: quay.io
         repository: victoriametrics/victoria-logs
-        tag: v1.56.0@sha256:66f069eca6c23ac2480e4344df62e70875834d90659d54897ab8ab46380ab673
+        tag: v1.57.0@sha256:371f181146fcf9c3797f9f0a5dbbde2acf202def80529c455b8e889875ab6e3a
       # Whichever comes first: 30 days, or 40 GiB on the 50 Gi volume. The
       # disk cap drops the oldest days so a chatty pod cannot fill the PVC
       # and stop ingestion.

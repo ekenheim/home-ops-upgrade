@@ -49,6 +49,11 @@ spec:
               RP_NAME: openGym
               # The first profile registered on the empty instance becomes its admin.
               FIRST_USER_ADMIN: "1"
+              # Webhooks to Home Assistant (home-assistant/app/packages/opengym.yaml).
+              INTEGRATIONS: webhook
+              # Home Assistant is a private address. This lets any signed-in profile
+              # aim a webhook at the LAN; fine here, openGym is internal only.
+              INTEGRATIONS_ALLOW_LAN: "1"
               # TRUST_PROXY stays off: in a shared pod the web container reports the
               # gateway's address, so it would add nothing (upstream kubernetes/deployment.yaml).
             probes:

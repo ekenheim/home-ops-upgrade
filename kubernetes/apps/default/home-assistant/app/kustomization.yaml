@@ -19,6 +19,7 @@ configMapGenerator:
   - name: home-assistant-packages
     files:
       - apple_health.yaml=./packages/apple_health.yaml
+      - opengym.yaml=./packages/opengym.yaml
       - home_automations.yaml=./packages/home_automations.yaml
       - ceiling_fan.yaml=./packages/ceiling_fan.yaml
       - computer_room_climate.yaml=./packages/computer_room_climate.yaml

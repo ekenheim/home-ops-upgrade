@@ -6,6 +6,7 @@ resources:
   - ./externalsecret.yaml
   - ./pv.yaml
   - ./helmrelease.yaml
+  - ./prometheusrule.yaml
   - ./service-lan.yaml
   - ./securitypolicy.yaml
   #- ../../../../templates/gatus/external

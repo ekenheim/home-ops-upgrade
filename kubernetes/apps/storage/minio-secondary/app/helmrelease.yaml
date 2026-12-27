@@ -59,18 +59,40 @@ spec:
               - --console-address
               - :9001
             probes:
-              liveness: &probes
+              # /minio/health/live answers 200 even with the drive offline. On
+              # 2026-12-26/27 both instances lost their NFS drive and stayed
+              # Ready for hours. /health/ready is 503 ("storage-offline") then, and
+              # does no I/O on the drive to find out.
+              readiness:
                 enabled: true
                 custom: true
                 spec:
-                  httpGet:
-                    path: /minio/health/live
+                  httpGet: &readyGet
+                    path: /minio/health/ready
                     port: 9000
-                  initialDelaySeconds: 30
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+                  failureThreshold: 3
+              # 5 minutes offline restarts the container. If the NFS handle is
+              # stale, that restart fails with the event nfs-stale-watchdog acts
+              # on, and the replacement pod gets a fresh mount.
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *readyGet
                   periodSeconds: 30
                   timeoutSeconds: 10
-                  failureThreshold: 6
-              readiness: *probes
+                  failureThreshold: 10
+              # Up to 10 minutes to load bucket metadata and IAM from the NAS.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *readyGet
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+                  failureThreshold: 60
             resources:
               requests:
                 memory: 100Mi

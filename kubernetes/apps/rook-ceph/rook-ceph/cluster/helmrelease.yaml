@@ -62,6 +62,12 @@ spec:
     # Dashboard is exposed by an HTTPRoute on envoy-gateway (httproute-internal.yaml).
     toolbox:
       enabled: true
+    # Ahead of the chart, whose default is still v20.2.4 (2026-12-27). Also sets
+    # the toolbox image. When moving to a chart, never let this pin fall behind
+    # its default.
+    cephImage:
+      repository: quay.io/ceph/ceph
+      tag: v20.2.6
     configOverride: |
       [global]
       bdev_enable_discard = true
@@ -197,7 +203,8 @@ spec:
         osd:
           requests:
             cpu: 500m
-            memory: 2Gi
+            # Also sets osd_memory_target, the size each OSD tunes its cache to.
+            memory: 4Gi
           limits:
             memory: 12Gi
         mgr-sidecar:

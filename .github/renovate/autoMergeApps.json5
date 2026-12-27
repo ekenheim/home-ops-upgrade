@@ -33,6 +33,8 @@
         // Storage layer
         '/rook.ceph/',
         '/rook-ceph/',
+        // The Ceph image pinned in rook-ceph-cluster; an update restarts every OSD.
+        '/ceph/ceph$/',
         // OpenEBS Local PV Hostpath backs the Crunchy pgdata volumes and the
         // VolSync caches. Its chart moved off a dead mirror on 2026-10-19.
         '/openebs/',

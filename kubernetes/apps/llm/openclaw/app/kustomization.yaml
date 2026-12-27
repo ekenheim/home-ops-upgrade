@@ -8,3 +8,14 @@ resources:
   - ./externalsecret.yaml
   - ./helmrelease.yaml
   - ../../../../templates/volsync
+patches:
+  # A mover killed on 2026-12-20 left a stale restic lock, so every hourly run
+  # since saved its snapshot and then failed at `forget`. VolSync runs
+  # `restic unlock` once per new value; change the value to unlock again.
+  - target:
+      kind: ReplicationSource
+      name: \$\{APP\}
+    patch: |-
+      - op: add
+        path: /spec/restic/unlock
+        value: "2026-12-27"

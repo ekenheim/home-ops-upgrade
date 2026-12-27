@@ -1,0 +1,39 @@
+---
+# yaml-language-server: $schema=https://lds-schemas-5hg.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# Covers both instances: minio (backups, stocks-us) and minio-secondary (MLflow,
+# Hempriser). Each has one NFS drive, so an offline drive is a full outage.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: minio
+spec:
+  groups:
+    - name: minio.rules
+      rules:
+        - alert: MinioDriveOffline
+          annotations:
+            summary: "{{ $labels.job }} has lost its drive and cannot serve S3."
+            description: >-
+              The only drive of {{ $labels.job }} is an NFS mount on the NAS.
+              Check the NAS share first. If the share is fine, delete the pod
+              so it gets a fresh mount.
+          expr: max by (namespace, job) (minio_cluster_drive_offline_total{job=~"minio|minio-secondary"}) > 0
+          for: 2m
+          labels:
+            severity: critical
+        # The metrics endpoint itself stops answering some time after the drive
+        # goes, and MinioDriveOffline then has no data.
+        - alert: MinioDown
+          annotations:
+            summary: "{{ $labels.job }} has not answered Prometheus for 10 minutes."
+          expr: max by (namespace, job) (up{job=~"minio|minio-secondary"}) == 0
+          for: 10m
+          labels:
+            severity: critical
+        - alert: MinioAbsent
+          annotations:
+            summary: "Prometheus has no target for {{ $labels.job }}."
+          expr: absent(up{job="minio"}) or absent(up{job="minio-secondary"})
+          for: 15m
+          labels:
+            severity: critical

@@ -1,0 +1,90 @@
+# openGym (workout tracker) -> Home Assistant, over openGym's own webhook.
+#
+# The webhook id is the only credential and this repo is public, so the webhook
+# trigger lives in a UI automation ("openGym: webhook to event"), not here. It
+# is local only and re-fires every delivery as event `opengym_webhook`:
+#
+#   type   workout.finished | workout.pr | workout.started | weighin.logged
+#   id     delivery id, the same on a retry
+#   test   true for openGym's "Send test event"
+#   data   the payload, see docs/INTEGRATIONS.md in DuarteSantos8/openGym
+#
+# openGym posts to http://home-assistant-app.default.svc.cluster.local:8123
+# (needs INTEGRATIONS and INTEGRATIONS_ALLOW_LAN on the opengym api container).
+# Body weight is left out: the Withings scale already reports it.
+template:
+  - triggers:
+      - trigger: event
+        event_type: opengym_webhook
+        event_data:
+          type: workout.finished
+    conditions:
+      - condition: template
+        value_template: "{{ not trigger.event.data.get('test', false) }}"
+    sensor:
+      - name: openGym last workout
+        unique_id: opengym_last_workout
+        icon: mdi:dumbbell
+        state: "{{ trigger.event.data.data.workout.name | string | truncate(250, true) }}"
+        attributes:
+          workout_id: "{{ trigger.event.data.data.workout.id }}"
+          exercises: >-
+            {{ trigger.event.data.data.workout.exercises | default([]) | map(attribute='name') | list }}
+          records: >-
+            {{ trigger.event.data.data.workout.records | default([], true) | map(attribute='name') | list }}
+      - name: openGym last workout finished
+        unique_id: opengym_last_workout_finished
+        device_class: timestamp
+        state: "{{ trigger.event.data.data.workout.endedAt }}"
+      - name: openGym last workout duration
+        unique_id: opengym_last_workout_duration
+        unit_of_measurement: min
+        device_class: duration
+        state_class: measurement
+        icon: mdi:timer-outline
+        state: "{{ trigger.event.data.data.workout.durationMin | float(0) }}"
+      - name: openGym last workout sets
+        unique_id: opengym_last_workout_sets
+        unit_of_measurement: sets
+        state_class: measurement
+        icon: mdi:format-list-numbered
+        state: "{{ trigger.event.data.data.workout.totals.sets | int(0) }}"
+      - name: openGym last workout volume
+        unique_id: opengym_last_workout_volume
+        unit_of_measurement: kg
+        state_class: measurement
+        icon: mdi:weight-kilogram
+        state: "{{ trigger.event.data.data.workout.totals.volume | float(0) }}"
+
+  # Counts ids, so a repeated delivery is not counted twice. The midnight
+  # trigger is what resets the count on Mondays.
+  - triggers:
+      - trigger: event
+        event_type: opengym_webhook
+        event_data:
+          type: workout.finished
+        id: workout
+      - trigger: time
+        at: "00:00:05"
+        id: midnight
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.id == 'midnight' or not trigger.event.data.get('test', false) }}"
+    sensor:
+      - name: openGym workouts this week
+        unique_id: opengym_workouts_this_week
+        unit_of_measurement: workouts
+        icon: mdi:calendar-check
+        state: >-
+          {%- set monday = (now() - timedelta(days=now().weekday())).strftime('%Y-%m-%d') -%}
+          {%- set old = (this.attributes.get('workouts') or []) if this is defined and this else [] -%}
+          {%- set w = trigger.event.data.data.workout if trigger.id == 'workout' else none -%}
+          {%- set new = [w.date ~ ' ' ~ w.id] if w else [] -%}
+          {{ (old + new) | unique | select('ge', monday) | list | count }}
+        attributes:
+          workouts: >-
+            {%- set monday = (now() - timedelta(days=now().weekday())).strftime('%Y-%m-%d') -%}
+            {%- set old = (this.attributes.get('workouts') or []) if this is defined and this else [] -%}
+            {%- set w = trigger.event.data.data.workout if trigger.id == 'workout' else none -%}
+            {%- set new = [w.date ~ ' ' ~ w.id] if w else [] -%}
+            {{ (old + new) | unique | select('ge', monday) | list }}

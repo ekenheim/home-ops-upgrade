@@ -1792,6 +1792,32 @@ views:
           - type: heading
             heading: Workouts
             heading_style: title
+          # openGym strength sessions (packages/opengym.yaml). The Withings
+          # cards below are what the watch and phone detect.
+          - type: custom:mushroom-template-card
+            entity: sensor.opengym_last_workout
+            icon: mdi:dumbbell
+            icon_color: green
+            primary: >-
+              {%- set w = states('sensor.opengym_last_workout') -%}
+              {{ w if w not in ['unknown', 'unavailable'] else 'No openGym workout yet' }}
+            secondary: >-
+              {%- set t = states('sensor.opengym_last_workout_finished') | as_datetime(none) -%}
+              {%- if t -%}
+              {{ (t | as_local).strftime('%-d %b') }}
+              · {{ states('sensor.opengym_last_workout_duration') | int(0) }} min
+              · {{ states('sensor.opengym_last_workout_sets') | int(0) }} sets
+              · {{ states('sensor.opengym_last_workout_volume') | int(0) }} kg
+              {%- set r = state_attr('sensor.opengym_last_workout', 'records') or [] -%}
+              {{ ' · ' ~ r | count ~ ' PR' if r else '' }}
+              {%- else -%}Shows up after the next finished session{%- endif -%}
+            tap_action: { action: more-info }
+            grid_options: { columns: full }
+          - type: tile
+            entity: sensor.opengym_workouts_this_week
+            name: Workouts this week
+            color: green
+            grid_options: { columns: full }
           - type: custom:bubble-card
             card_type: button
             button_type: state

@@ -74,7 +74,7 @@ spec:
             image: &image
               repository: ghcr.io/lemonade-sdk/lemonade-server
               # Upstream publishes no version tags, hence latest + digest.
-              tag: latest@sha256:6a959323c77724c39a362edf6bc08ecf88878e5fc4f54e185c75c222555a855c
+              tag: latest@sha256:9d9bb0813fed04a0c65944ad31e53284deb61063d73c4cf39961dc3994a2e60d
             securityContext:
               runAsUser: 0
               runAsGroup: 0

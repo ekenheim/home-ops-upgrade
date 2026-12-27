@@ -36,6 +36,20 @@
 #   https://github.com/smfworks/qwen4-strix-halo
 #   https://blog.zakaria.lu/qwen4-35b-a3b-on-a-strix-halo-apu-41-tok-s-37-with-mtp-and-a-75k-token-needle
 #
+# SPECULATIVE DECODING (MTP)
+#
+# The model drafts two tokens ahead with its MTP layer and verifies them in
+# one pass. Qwen revised that layer on 2026-12-07. The cached main GGUF was
+# downloaded about three hours before unsloth published the revision
+# (sha256 078773c0..., now 106ea147...), and the downloader never re-fetches
+# a file that exists. So the revised layer comes from unsloth's separate
+# 1.9 GiB file, not from a new 28 GiB main file; the rest is unchanged.
+#
+# Baseline without it, 2026-12-27, one slot, 12 runs of 400 tokens (code,
+# prose, JSON; thinking on and off): 42.5 t/s in every run. After a 12k-token
+# prompt: 39.2 t/s, prefill 1128 t/s.
+# To turn it off, remove the three --spec-* flags and their values.
+#
 # RUNTIME SUPPORT -- CHECKED IN THE PINNED IMAGE
 #
 # The GGUF's architecture is `qwen4exp`, the same one Flash-Next runs on, and
@@ -118,6 +132,8 @@ spec:
   files:
     - UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf
     - UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00002-of-00002.gguf
+    # The draft layer for speculative decoding -- see SPECULATIVE DECODING.
+    - MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf
   mmproj: mmproj-F16.gguf
   format: gguf
   quantization: UD-Q6_K_XL
@@ -216,11 +232,16 @@ spec:
     # in normal use, lower the aliases to `low` before raising this.
     - --n-predict
     - "16384"
-    # NO --spec-type draft-mtp yet, although unsloth's GGUFs carry the MTP
-    # head and others report +25-40% from it on this APU. First get a
-    # baseline without it; whether this build accepts the flag is unchecked,
-    # and an unknown flag fails startup. To try it later:
-    #   --spec-type draft-mtp --spec-draft-n-max 2
+    # Speculative decoding with the separate MTP file. The directory is the
+    # operator's cache key, derived from spec.source: if the source changes,
+    # read the new one from the pod's --model argument. A wrong path fails
+    # startup.
+    - --spec-type
+    - draft-mtp
+    - --spec-draft-model
+    - /models/19c66c25fa54e34e/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf
+    - --spec-draft-n-max
+    - "2"
     # None of unsloth's --lazy-mode / --load-mode / -ot flags either:
     # Flash-Next ran this architecture on the defaults.
 # VERIFY AFTER A MODEL, QUANT OR IMAGE CHANGE -- each of these has failed

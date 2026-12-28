@@ -68,6 +68,9 @@ spec:
       rayStartParams:
         dashboard-host: '0.0.0.0'
         ray-client-server-port: '10001'
+        # No tasks on the head: a heavy one could take the 8G limit and restart
+        # it, which loses every job. Job entrypoints still run here (0 CPUs).
+        num-cpus: '0'
       resources:
         limits:
           cpu: "4"
@@ -104,9 +107,21 @@ spec:
       annotations:
         descheduler.alpha.kubernetes.io/evict: "false"
       groupName: workergroup
-      replicas: 2
+      replicas: 1
       minReplicas: 1
-      maxReplicas: 12
+      # Ray counts 8 CPUs / 16G per worker but Kubernetes reserves only 1 / 2G,
+      # so nothing else stops the autoscaler from overloading a node. Three is
+      # what worker3 (32 threads, 88Gi) can really run: 24 CPUs and 48G.
+      maxReplicas: 3
+      # worker3 only: hours of full load next to etcd on a control-plane node is
+      # not worth it, and worker4 is tainted for LLMs.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       resources:
         limits:
           cpu: "8"

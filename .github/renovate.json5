@@ -57,9 +57,14 @@
   },
   packageRules: [
     {
-      description: 'Ray PyMC lock: no per-package PRs, only the weekly refresh (pip-compile above)',
-      matchManagers: ['pip_requirements', 'pip-compile'],
+      description: 'Ray PyMC lock: not a plain requirements file, pip-compile above handles it',
+      matchManagers: ['pip_requirements'],
       matchFileNames: ['kubernetes/apps/datasci/ray/examples/pymc/**'],
+      enabled: false,
+    },
+    {
+      description: 'Ray PyMC lock: no per-package PRs, only the weekly refresh',
+      matchManagers: ['pip-compile'],
       matchUpdateTypes: ['major', 'minor', 'patch', 'pin', 'digest'],
       enabled: false,
     },

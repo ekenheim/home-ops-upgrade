@@ -1,0 +1,51 @@
+---
+# Submits pymc_smoke.py through the Ray Jobs API: the pattern for batches of
+# fits. Unlike the Ray Client examples, the driver runs on the cluster, so this
+# pod only uploads the script and follows the log.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pymc-smoke
+  labels:
+    app.kubernetes.io/name: ray-examples
+    ray.example/subsystem: pymc
+spec:
+  ttlSecondsAfterFinished: 3600
+  backoffLimit: 0
+  activeDeadlineSeconds: 1200
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: pymc-smoke
+          image: rayproject/ray:2.61.0-py312-cpu@sha256:2d7576fad6cb1db61300f523ea0aed4c4027530e24d9ca5982cc3e78b18bbd4b
+          imagePullPolicy: IfNotPresent
+          env:
+            # Ray 2.61 clients expect a token unless told otherwise; KubeRay
+            # starts this cluster without one.
+            - name: RAY_AUTH_MODE
+              value: disabled
+            - name: RAY_API_SERVER_ADDRESS
+              value: http://ray-kuberay-head-svc.datasci.svc.cluster.local:8265
+          command:
+            - bash
+            - -lc
+            - |
+              set -e
+              # A copy, because a ConfigMap mount is full of symlinks.
+              mkdir /tmp/job && cp -L /src/*.py /tmp/job/
+              ray job submit --working-dir /tmp/job -- python pymc_smoke.py --fits 2
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: src
+              mountPath: /src
+      volumes:
+        - name: src
+          configMap:
+            name: pymc-smoke

@@ -4,6 +4,7 @@ This runbook documents how to launch and validate Ray subsystem examples in this
 
 ## Profiles
 
+- PyMC fan-out: `kubernetes/apps/datasci/ray/examples/pymc` (the pattern for batches of model fits)
 - CPU profile (safe default): `kubernetes/apps/datasci/ray/examples/cpu`
 - GPU profile (optional): `kubernetes/apps/datasci/ray/examples/gpu`
 
@@ -11,10 +12,30 @@ The GPU profile is intentionally isolated so non-GPU clusters are not impacted.
 The RayCluster has no GPU worker group, so the GPU Jobs' `num_gpus=1` tasks
 wait unscheduled until one is added.
 
-Every Job is a Ray Client driver, so its image must be the cluster's exact
+Every CPU and GPU Job is a Ray Client driver, so its image must be the cluster's exact
 image ref (`image` in `app/helmrelease.yaml`): Ray refuses a driver whose Ray
 version or Python minor differs from the cluster's. Renovate's "Ray" group
 (`.github/renovate/groups.json5`) moves them together.
+
+From Ray 2.61 every client expects an auth token by default, while KubeRay
+starts this cluster without one. Any driver or `ray` command outside the Ray
+pods needs `RAY_AUTH_MODE=disabled`, or it stops with an `AuthenticationError`.
+
+## PyMC batches
+
+```sh
+kubectl apply -k kubernetes/apps/datasci/ray/examples/pymc
+kubectl -n datasci logs -f job/pymc-smoke
+kubectl delete -k kubernetes/apps/datasci/ray/examples/pymc
+```
+
+Two fits, 2 CPUs each. Libraries come from the task's `runtime_env`; the first
+fit on each new worker waits while they install. For a real batch, copy the
+folder and change `fit()`, `FIT_CPUS` and `memory`. Two limits to plan around:
+
+- The cluster runs 24 CPUs at most (3 workers of 8), so 12 two-chain fits at a time.
+- A merged change to the RayCluster, a Renovate image bump included, restarts
+  Ray and loses running jobs. Write each result out as it finishes.
 
 ## Launch
 

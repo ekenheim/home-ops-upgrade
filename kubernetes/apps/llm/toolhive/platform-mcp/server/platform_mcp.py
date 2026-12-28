@@ -109,11 +109,11 @@ SERVICES = {
         },
         "browser": f"https://kuberay.{DOMAIN}",
         "lan_loadbalancer": "192.168.50.182 (Service ray-external: 10001 client, 8000 serve; the dashboard is https://kuberay.<domain> behind Authentik)",
-        "ray_version": "2.59.0",
+        "ray_version": "2.61.0",
         "python_version": "3.12",
-        "head_image": "rayproject/ray:2.59.0-py312-cpu",
-        "worker_image": "rayproject/ray:2.59.0-py312-cpu (same stock image as the head)",
-        "autoscaling": "enabled in-tree; workergroup min 1 / max 12, 8 CPU + 16G limit each",
+        "head_image": "rayproject/ray:2.61.0-py312-cpu",
+        "worker_image": "rayproject/ray:2.61.0-py312-cpu (same stock image as the head)",
+        "autoscaling": "enabled in-tree; workergroup min 1 / max 3, 8 CPU + 16G limit each, worker3 only; no tasks on the head",
         "client_env": {"RAY_ADDRESS": "ray://ray-kuberay-head-svc.datasci.svc.cluster.local:10001"},
         "preferred_access": (
             "Ray Jobs API or a RayJob CR -- NOT Ray Client from marimo. See "
@@ -122,10 +122,10 @@ SERVICES = {
         "gotchas": [
             "Ray enforces an exact Ray-version match between driver and cluster, and is "
             "intolerant of a Python minor-version mismatch. The cluster is Python 3.12 / "
-            "Ray 2.59.0; marimo is Python 3.13. A `ray.init(address=...)` from a marimo "
+            "Ray 2.61.0; marimo is Python 3.13. A `ray.init(address=...)` from a marimo "
             "notebook CANNOT work -- this is the single most common wrong assumption in "
             "notebooks written against this cluster. A Python 3.12 driver (jupyter-lab, "
-            "or a pipeline image) needs exactly ray[client]==2.59.0.",
+            "or a pipeline image) needs exactly ray[client]==2.61.0.",
             "Workers run the stock image with only Ray's base dependencies -- no PyMC, "
             "torch or project code. Ship libraries per job via runtime_env "
             "(pip / working_dir) rather than expecting them on the workers.",
@@ -358,7 +358,7 @@ RUNTIMES = {
         "can_reach": "mlflow, minio (primary, credentialed), postgres, ray dashboard HTTP",
         "cannot": "act as a Ray driver -- Python 3.13 against a 3.12 cluster",
     },
-    "ray_cluster": {"python": "3.12", "ray": "2.59.0"},
+    "ray_cluster": {"python": "3.12", "ray": "2.61.0"},
     "dagster_pipeline_images": {
         "python": "3.14-slim in build/bandit-pipeline; 3.x varies per pipeline repo",
         "packaging": "pip + requirements.txt inside a Dockerfile under build/",

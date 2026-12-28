@@ -16,6 +16,11 @@ spec:
         - name: ray-train-smoke
           image: rayproject/ray:2.61.0-py312-cpu@sha256:2d7576fad6cb1db61300f523ea0aed4c4027530e24d9ca5982cc3e78b18bbd4b
           imagePullPolicy: IfNotPresent
+          env:
+            # Ray 2.61 clients expect a token unless told otherwise; KubeRay
+            # starts this cluster without one.
+            - name: RAY_AUTH_MODE
+              value: disabled
           command:
             - bash
             - -lc

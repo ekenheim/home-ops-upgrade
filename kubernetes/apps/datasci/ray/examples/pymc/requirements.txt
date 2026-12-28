@@ -113,7 +113,7 @@ seaborn==0.13.2
 setuptools==84.2.1
 six==1.17.0
 smmap==5.0.3
-sparse==0.17.0
+sparse==0.19.3
 sqlparse==0.6.1
 starlette==1.11.2
 statsmodels==0.15.0

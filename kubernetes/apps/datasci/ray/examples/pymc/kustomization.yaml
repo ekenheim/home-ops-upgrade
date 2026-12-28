@@ -9,6 +9,7 @@ configMapGenerator:
   - name: pymc-smoke
     files:
       - ./pymc_smoke.py
+      - ./requirements.txt
     options:
       labels:
         app.kubernetes.io/name: ray-examples

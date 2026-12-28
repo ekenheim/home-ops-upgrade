@@ -33,7 +33,7 @@ spec:
             - |
               set -e
               # A copy, because a ConfigMap mount is full of symlinks.
-              mkdir /tmp/job && cp -L /src/*.py /tmp/job/
+              mkdir /tmp/job && cp -L /src/* /tmp/job/
               ray job submit --working-dir /tmp/job -- python pymc_smoke.py --fits 2
           resources:
             requests:

@@ -161,6 +161,18 @@ data:
           order: 10
           target: !Find [authentik_core.application, [slug, grafana]]
           user: !KeyOf user
+      # Once an application has any binding, only the bound users get in. The
+      # `lan` binding above was Grafana's first (the groups in
+      # terraform/authentik do not exist in this Authentik), so it locked
+      # akadmin out.
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 0
+          target: !Find [authentik_core.application, [slug, grafana]]
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+        attrs:
+          enabled: true
+          timeout: 30
       - model: authentik_policies.policybinding
         identifiers:
           order: 10

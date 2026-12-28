@@ -69,7 +69,7 @@ spec:
       security:
         allow_embedding: true
       # Every browser session goes through Authentik (which only admits the
-      # Grafana Admins / Monitoring groups, plus `lan` on the LAN).
+      # authentik Admins group, plus `lan` on the LAN).
       # Break-glass if Authentik is down: /login?disableAutoLogin shows the
       # local form for the admin user. Basic auth stays on: ESO's Grafana
       # generator (apps/llm/toolhive/grafana-mcp) mints tokens with it.

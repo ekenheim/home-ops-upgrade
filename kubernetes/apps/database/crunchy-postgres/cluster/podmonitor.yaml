@@ -1,0 +1,31 @@
+---
+# yaml-language-server: $schema=https://lds-schemas-5hg.pages.dev/monitoring.coreos.com/podmonitor_v1.json
+# PGO runs the exporter beside every instance but creates no monitor for it. The
+# labels are the ones Crunchy's dashboards select on (vendored in
+# observability/grafana/app/dashboards/vendored).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: crunchy-postgres-exporter
+spec:
+  selector:
+    matchLabels:
+      postgres-operator.crunchydata.com/cluster: postgres
+      postgres-operator.crunchydata.com/crunchy-postgres-exporter: "true"
+  podMetricsEndpoints:
+    - port: exporter
+      interval: 1m
+      scrapeTimeout: 30s
+      relabelings:
+        # namespace:cluster
+        - sourceLabels:
+            - __meta_kubernetes_namespace
+            - __meta_kubernetes_pod_label_postgres_operator_crunchydata_com_cluster
+          separator: ":"
+          targetLabel: pg_cluster
+        - sourceLabels: [__meta_kubernetes_pod_ip]
+          targetLabel: ip
+        - sourceLabels: [__meta_kubernetes_pod_label_postgres_operator_crunchydata_com_instance]
+          targetLabel: deployment
+        - sourceLabels: [__meta_kubernetes_pod_label_postgres_operator_crunchydata_com_role]
+          targetLabel: role

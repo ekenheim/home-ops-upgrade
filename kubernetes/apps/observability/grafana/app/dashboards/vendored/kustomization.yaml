@@ -1,0 +1,75 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Upstream dashboards that need a local fix, so the chart cannot download them:
+# - crunchy_*: CrunchyData/postgres-operator-examples 397165d28, the last commit
+#   that has them (eb3de7c4f removed kustomize/monitoring). Their datasource uid
+#   is PROMETHEUS; ours is prometheus. Metrics: podmonitor.yaml in
+#   database/crunchy-postgres/cluster.
+# - external_dns: grafana.com 15038 rev 3. The per-type record metrics became one
+#   metric with a record_type label.
+# - spegel: grafana.com 18089 rev 1. spegel_advertised_images is gone, and the
+#   request duration query was not valid PromQL.
+configMapGenerator:
+  - name: crunchy-pgbackrest-grafana-dashboard
+    files:
+      - crunchy_pgbackrest.json
+    options:
+      annotations:
+        grafana_folder: Data
+  - name: crunchy-pod-details-grafana-dashboard
+    files:
+      - crunchy_pod_details.json
+    options:
+      annotations:
+        grafana_folder: Data
+  - name: crunchy-postgresql-details-grafana-dashboard
+    files:
+      - crunchy_postgresql_details.json
+    options:
+      annotations:
+        grafana_folder: Data
+  - name: crunchy-postgresql-overview-grafana-dashboard
+    files:
+      - crunchy_postgresql_overview.json
+    options:
+      annotations:
+        grafana_folder: Data
+  - name: crunchy-postgresql-service-health-grafana-dashboard
+    files:
+      - crunchy_postgresql_service_health.json
+    options:
+      annotations:
+        grafana_folder: Data
+  - name: crunchy-prometheus-alerts-grafana-dashboard
+    files:
+      - crunchy_prometheus_alerts.json
+    options:
+      annotations:
+        grafana_folder: Data
+  - name: crunchy-query-statistics-grafana-dashboard
+    files:
+      - crunchy_query_statistics.json
+    options:
+      annotations:
+        grafana_folder: Data
+  - name: external-dns-grafana-dashboard
+    files:
+      - external_dns.json
+    options:
+      annotations:
+        grafana_folder: Network
+  - name: spegel-grafana-dashboard
+    files:
+      - spegel.json
+    options:
+      annotations:
+        grafana_folder: System
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    # Leave Grafana's own template variables alone.
+    kustomize.toolkit.fluxcd.io/substitute: disabled

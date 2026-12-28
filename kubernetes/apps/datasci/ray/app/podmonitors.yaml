@@ -4,6 +4,9 @@ kind: PodMonitor
 metadata:
   name: ray-head-monitor
   namespace: datasci
+  annotations:
+    # Keeps Flux's substitution away from "$1".
+    kustomize.toolkit.fluxcd.io/substitute: disabled
 spec:
   jobLabel: ray-head
   selector:
@@ -17,18 +20,37 @@ spec:
           sourceLabels:
             - __meta_kubernetes_pod_label_ray_io_cluster
           targetLabel: ray_io_cluster
-    - port: as-metrics
+    # Autoscaler (44217) and dashboard (44227) metrics. The pod declares only the
+    # 8080 port, and an undeclared port name matches nothing without an error, so
+    # these take that target and swap the port.
+    - port: metrics
       relabelings:
         - action: replace
           sourceLabels:
             - __meta_kubernetes_pod_label_ray_io_cluster
           targetLabel: ray_io_cluster
-    - port: dash-metrics
+        - action: replace
+          sourceLabels:
+            - __meta_kubernetes_pod_ip
+          targetLabel: __address__
+          replacement: "$1:44217"
+        - action: replace
+          targetLabel: endpoint
+          replacement: as-metrics
+    - port: metrics
       relabelings:
         - action: replace
           sourceLabels:
             - __meta_kubernetes_pod_label_ray_io_cluster
           targetLabel: ray_io_cluster
+        - action: replace
+          sourceLabels:
+            - __meta_kubernetes_pod_ip
+          targetLabel: __address__
+          replacement: "$1:44227"
+        - action: replace
+          targetLabel: endpoint
+          replacement: dash-metrics
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor

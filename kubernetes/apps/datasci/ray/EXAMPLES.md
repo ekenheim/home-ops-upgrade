@@ -42,7 +42,9 @@ big batch. Ray installs the set once per worker pod; the head never does.
 
 Two limits to plan around:
 
-- The cluster runs 24 CPUs at most (3 workers of 8), so 12 two-chain fits at a time.
+- The cluster runs 16 CPUs at most (2 workers of 8), so 8 two-chain fits at a
+  time. Fits slow each other down: with 8 running, each took about 1.7 times as
+  long as with 4. A third worker made the whole batch slower (2026-12-28).
 - A merged change to the RayCluster, a Renovate image bump included, restarts
   Ray and loses running jobs. Write each result out as it finishes.
 

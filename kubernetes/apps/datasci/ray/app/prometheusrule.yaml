@@ -9,7 +9,7 @@ spec:
     - name: ray-platform
       rules:
         - alert: RayHeadMetricsMissing
-          expr: sum(up{job="datasci/ray-head-monitor"}) < 1
+          expr: sum(up{job="datasci/ray-head-monitor",endpoint="metrics"}) < 1
           for: 10m
           labels:
             severity: warning

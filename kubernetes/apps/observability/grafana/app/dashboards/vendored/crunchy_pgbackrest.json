@@ -881,7 +881,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "avg(idelta(ccp_archive_command_status_failed_count{pg_cluster=\"[[cluster]]\", role=\"master\"}[1m])) without (instance,ip)",
+          "expr": "avg(idelta(ccp_archive_command_status_failed_count{pg_cluster=\"[[cluster]]\", role=\"master\"}[$__rate_interval])) without (instance,ip)",
           "format": "time_series",
           "instant": false,
           "interval": "",
@@ -894,7 +894,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "avg(idelta(ccp_archive_command_status_archived_count{pg_cluster=\"[[cluster]]\", role=\"master\"}[1m])) without (instance,pod, ip)",
+          "expr": "avg(idelta(ccp_archive_command_status_archived_count{pg_cluster=\"[[cluster]]\", role=\"master\"}[$__rate_interval])) without (instance,pod, ip)",
           "hide": false,
           "interval": "",
           "legendFormat": "Archive count",

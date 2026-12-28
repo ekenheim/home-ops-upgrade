@@ -29,9 +29,16 @@ kubectl -n datasci logs -f job/pymc-smoke
 kubectl delete -k kubernetes/apps/datasci/ray/examples/pymc
 ```
 
-Two fits, 2 CPUs each. Libraries come from the task's `runtime_env`; the first
-fit on each new worker waits while they install. For a real batch, copy the
-folder and change `fit()`, `FIT_CPUS` and `memory`. Two limits to plan around:
+Loads every package in the shared set, then runs two fits of 2 CPUs each. For a
+real batch, copy the folder and change `fit()`, `FIT_CPUS` and `memory`.
+
+Packages: `requirements.in` is the shared set for model jobs and
+`requirements.txt` its lock (the command is at the top of `requirements.in`).
+Jobs point at the lock, so none of them needs its own list. To add a package,
+edit `requirements.in`, lock, add its import name to `MODULES` and run the smoke
+job. Ray installs the set once per worker pod; the head never does.
+
+Two limits to plan around:
 
 - The cluster runs 24 CPUs at most (3 workers of 8), so 12 two-chain fits at a time.
 - A merged change to the RayCluster, a Renovate image bump included, restarts

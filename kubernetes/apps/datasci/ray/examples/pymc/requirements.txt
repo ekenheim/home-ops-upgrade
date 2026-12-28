@@ -99,7 +99,7 @@ pyparsing==3.3.4
 pyprojroot==0.3.0
 pytensor==3.4.1
 pytensor-distributions==0.3.3
-pytensor-ml==0.4.0
+pytensor-ml==0.5.0
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.5
 python-multipart==0.0.37

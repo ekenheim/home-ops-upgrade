@@ -110,9 +110,10 @@ spec:
       replicas: 1
       minReplicas: 1
       # Ray counts 8 CPUs / 16G per worker but Kubernetes reserves only 1 / 2G,
-      # so nothing else stops the autoscaler from overloading a node. Three is
-      # what worker3 (32 threads, 88Gi) can really run: 24 CPUs and 48G.
-      maxReplicas: 3
+      # so nothing else stops the autoscaler from overloading worker3 (16 cores,
+      # 32 threads). Measured 2026-12-28 with identical two-chain PyMC fits, four
+      # per worker: 3.6 fits a minute on one worker, 4.4 on two, 3.4 on three.
+      maxReplicas: 2
       # worker3 only: hours of full load next to etcd on a control-plane node is
       # not worth it, and worker4 is tainted for LLMs.
       affinity:

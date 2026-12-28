@@ -1,0 +1,31 @@
+# The shared package set for model jobs. Edit this file, then lock it with:
+#   uv pip compile --python-version 3.12 --python-platform linux requirements.in -o requirements.txt
+# Bayesian modelling. Not CausalPy: 0.8.0 does not import with ArviZ 1.x.
+pymc
+pymc-extras
+pymc-marketing
+bambi
+pytensor
+arviz
+preliz
+# Samplers and backends
+nutpie
+jax[cpu]
+numpyro
+blackjax
+# Data
+numpy
+pandas
+polars
+pyarrow
+scipy
+scikit-learn
+statsmodels
+xarray
+# Saving traces and results
+h5netcdf
+zarr
+s3fs
+mlflow-skinny
+# Plots
+matplotlib

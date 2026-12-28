@@ -12,20 +12,11 @@ import ray
 
 FIT_CPUS = 2
 
-# On the task, not on the job, so that the head never installs them. Ray builds
-# the environment once per worker pod and keeps it while the pod lives. The pins
-# are one set tested together on Python 3.12, the cluster's version.
+# The shared package set, locked in requirements.txt. On the task, not on the
+# job, so that the head never installs it. Ray builds the environment once per
+# worker pod and keeps it while the pod lives.
 FIT_ENV = {
-    "pip": [
-        "pymc==6.5.1",
-        "pytensor==3.4.1",
-        "nutpie==0.16.11",
-        "jax[cpu]==0.12.2",
-        "arviz==1.4.0",
-        "numpy==2.5.5",
-        "pandas==3.1.2",
-        "scipy==1.18.1",
-    ],
+    "uv": "requirements.txt",
     # nutpie runs one thread per chain. Without these the maths libraries also
     # start a thread per core of the node, not per CPU the task asked for.
     "env_vars": {
@@ -34,6 +25,26 @@ FIT_ENV = {
         "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false",
     },
 }
+
+
+# Imported once per run, so that a package that installs but does not load on the
+# cluster shows up here and not halfway through a real batch.
+MODULES = """pymc pymc_extras pymc_marketing.mmm bambi pytensor arviz preliz nutpie jax numpyro
+blackjax numpy pandas polars pyarrow scipy sklearn statsmodels.api xarray h5netcdf zarr s3fs mlflow
+matplotlib.pyplot""".split()
+
+
+@ray.remote(num_cpus=1, runtime_env=FIT_ENV)
+def check_imports():
+    import importlib
+
+    failed = {}
+    for name in MODULES:
+        try:
+            importlib.import_module(name)
+        except Exception as error:
+            failed[name] = repr(error)
+    return failed
 
 
 # max_retries covers a worker lost mid-fit. A head restart loses the whole job.
@@ -78,6 +89,11 @@ if __name__ == "__main__":
     fits = parser.parse_args().fits
     ray.init()
     start = time.time()
+    failed = ray.get(check_imports.remote())
+    print(f"IMPORTS {len(MODULES) - len(failed)} of {len(MODULES)} ok {failed or ''}", flush=True)
+    if failed:
+        raise SystemExit(1)
+    print(f"READY after {time.time() - start:.0f}s", flush=True)
     pending = [fit.remote(i) for i in range(fits)]
     while pending:
         done, pending = ray.wait(pending)

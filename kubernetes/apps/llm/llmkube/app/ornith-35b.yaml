@@ -311,7 +311,7 @@ spec:
   #   - the DRA claim is deviceClassName gpu.amd.com from the ROCm driver
   #   - q8_0 KV cache quantization (cacheTypeK/V) has to keep working
   #   - the mmproj vision path has to keep working
-  image: docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0@sha256:7658b1492041f446922f00620e13943db2dec60ac018d3e02d5003181cdcb4e8
+  image: docker.io/kyuz0/amd-strix-halo-toolboxes:rocm-10.0@sha256:a8e4e2c4b9c43ea017ae92a9daacc31d3566b1036959b8de3abf9c1ba34572d5
   command:
     - llama-server
   # PARKED AT 0 -- 2026-10-04. Replaced by qwen38-flash-next (itself parked

@@ -164,6 +164,12 @@ spec:
               targetLabel: kubernetes_node
     nodeExporter:
       enabled: true
+      # Every node is Linux: no AIX and macOS dashboards.
+      operatingSystems:
+        aix:
+          enabled: false
+        darwin:
+          enabled: false
     prometheus-node-exporter:
       fullnameOverride: node-exporter
       # RAPL energy_uj is root-only (0400), so the non-root exporter's rapl collector

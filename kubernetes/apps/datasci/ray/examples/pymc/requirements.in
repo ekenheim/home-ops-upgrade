@@ -1,5 +1,7 @@
 # The shared package set for model jobs. Edit this file, then lock it with:
-#   uv pip compile --python-version 3.12 --python-platform linux requirements.in -o requirements.txt
+#   uv pip compile --universal --python-version=3.12 --output-file=requirements.txt requirements.in
+# Renovate runs the same command weekly, reading it from the top of
+# requirements.txt. It accepts few options, and only in the --option=value form.
 # Bayesian modelling. Not CausalPy: 0.8.0 does not import with ArviZ 1.x.
 pymc
 pymc-extras

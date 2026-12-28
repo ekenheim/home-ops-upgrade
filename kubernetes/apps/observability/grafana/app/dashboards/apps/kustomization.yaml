@@ -7,7 +7,8 @@ resources:
   # Off since 2026-10-18 (owner): bandit is shelved and its datasource removed.
   #- bandit-experiments-dashboard.yaml
   - external-secrets-dashboard.yaml
-  - flyte-app-dashboard.yaml
+  # Off: Flyte is disabled (datasci/kustomization.yaml).
+  #- flyte-app-dashboard.yaml
   - immich-app-dashboard.yaml
   - kepler-dashboard.yaml
   - lingarr-dashboard.yaml

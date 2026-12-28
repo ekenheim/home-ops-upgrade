@@ -36,7 +36,9 @@ Packages: `requirements.in` is the shared set for model jobs and
 `requirements.txt` its lock (the command is at the top of `requirements.in`).
 Jobs point at the lock, so none of them needs its own list. To add a package,
 edit `requirements.in`, lock, add its import name to `MODULES` and run the smoke
-job. Ray installs the set once per worker pod; the head never does.
+job. Renovate re-locks the whole set every Monday and merges it unattended (`pip-compile`
+in `.github/renovate.json5`); CI does not install it, so run the smoke job before a
+big batch. Ray installs the set once per worker pod; the head never does.
 
 Two limits to plan around:
 

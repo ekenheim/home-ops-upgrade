@@ -35,6 +35,35 @@
       '/(^|/)kubernetes/.+\\.ya?ml(?:\\.j2)?$/',
     ],
   },
+  // The PyMC package set for Ray jobs is a uv lock: 128 packages that only work
+  // together. Read as a plain requirements file, every package got its own PR,
+  // and all seven opened on 2026-12-28 conflicted with the rest of the lock. So
+  // the lock is regenerated from requirements.in as one weekly PR instead, and
+  // merged unattended: uv only writes a set that resolves.
+  'pip-compile': {
+    managerFilePatterns: [
+      '/^kubernetes/apps/datasci/ray/examples/pymc/requirements\\.txt$/',
+    ],
+    lockFileMaintenance: {
+      enabled: true,
+      schedule: ['* 0-5 * * 1'],
+      commitMessageAction: 'refresh the Ray Python packages',
+      automerge: true,
+      automergeType: 'pr',
+      automergeStrategy: 'squash',
+      platformAutomerge: true,
+      ignoreTests: false,
+    },
+  },
+  packageRules: [
+    {
+      description: 'Ray PyMC lock: no per-package PRs, only the weekly refresh (pip-compile above)',
+      matchManagers: ['pip_requirements', 'pip-compile'],
+      matchFileNames: ['kubernetes/apps/datasci/ray/examples/pymc/**'],
+      matchUpdateTypes: ['major', 'minor', 'patch', 'pin', 'digest'],
+      enabled: false,
+    },
+  ],
   kubernetes: {
     managerFilePatterns: [
       '/(^|/)\\.taskfiles/.+\\.ya?ml$/',

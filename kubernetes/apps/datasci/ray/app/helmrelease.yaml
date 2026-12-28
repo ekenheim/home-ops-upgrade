@@ -109,29 +109,32 @@ spec:
       groupName: workergroup
       replicas: 1
       minReplicas: 1
-      # Ray counts 8 CPUs / 16G per worker but Kubernetes reserves only 1 / 2G,
-      # so nothing else stops the autoscaler from overloading worker3 (16 cores,
-      # 32 threads). Measured 2026-12-28 with identical two-chain PyMC fits, four
-      # per worker: 3.6 fits a minute on one worker, 4.4 on two, 3.4 on three.
+      # Two busy workers are as many as worker3 (16 cores, 32 threads) can use.
+      # Measured 2026-12-28 with identical two-chain PyMC fits, four per worker:
+      # 3.6 fits a minute on one worker, 4.4 on two, 3.4 on three.
       maxReplicas: 2
-      # worker3 only: hours of full load next to etcd on a control-plane node is
-      # not worth it, and worker4 is tainted for LLMs.
+      # Kubernetes places the workers where the requests below fit. Control-plane
+      # nodes come last, for when no other node has room. worker4 stays out
+      # through its llm-workload taint: fits would compete with the models for
+      # memory bandwidth, and its hard resets (talconfig.yaml) would lose them.
       affinity:
         nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
                   - key: node-role.kubernetes.io/control-plane
                     operator: DoesNotExist
       resources:
         limits:
           cpu: "8"
           memory: "16G"
-        # See the head: limits set Ray's capacity. The idle min-replica worker
-        # uses ~25m / 300Mi, and every autoscaled worker reserves this again.
+        # Limits set Ray's capacity. Requests are half the CPUs and what a busy
+        # worker uses in memory (3.2Gi), so that Kubernetes only picks a node
+        # with real room. The idle min-replica worker reserves this too.
         requests:
-          cpu: "1"
-          memory: "2G"
+          cpu: "4"
+          memory: "4G"
       containerEnv:
         - name: RAY_LOG_TO_STDERR
           value: "1"

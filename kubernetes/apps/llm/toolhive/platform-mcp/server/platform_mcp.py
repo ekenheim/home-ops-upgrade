@@ -113,7 +113,7 @@ SERVICES = {
         "python_version": "3.12",
         "head_image": "rayproject/ray:2.61.0-py312-cpu",
         "worker_image": "rayproject/ray:2.61.0-py312-cpu (same stock image as the head)",
-        "autoscaling": "enabled in-tree; workergroup min 1 / max 2, 8 CPU + 16G limit each, worker3 only; no tasks on the head",
+        "autoscaling": "enabled in-tree; workergroup min 1 / max 2, 8 CPU + 16G limit each, placed by Kubernetes (never worker4); no tasks on the head",
         "client_env": {"RAY_ADDRESS": "ray://ray-kuberay-head-svc.datasci.svc.cluster.local:10001"},
         "preferred_access": (
             "Ray Jobs API or a RayJob CR -- NOT Ray Client from marimo. See "

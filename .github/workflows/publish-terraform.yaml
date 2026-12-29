@@ -21,25 +21,11 @@ jobs:
       contents: read
       packages: write
     steps:
-      - name: Get Secrets
-        uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
-        with:
-          access_token: ${{ secrets.BW_ACCESS_TOKEN }}
-          secrets: |
-            d3349f37-6ff4-406b-861a-b16101048306 > BOT_APP_ID
-            12826224-0a9e-45f2-b8bb-b1610104f8c4 > BOT_APP_PRIVATE_KEY
-
-      - name: Generate Token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        id: app-token
-        with:
-          app-id: "${{ env.BOT_APP_ID }}"
-          private-key: "${{ env.BOT_APP_PRIVATE_KEY }}"
-
+      # The default token is enough: the job reads this repo and pushes to
+      # ghcr.io with GITHUB_TOKEN. It used to fetch the bot App's key from
+      # Bitwarden only to check out a public repo.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          token: "${{ steps.app-token.outputs.token }}"
 
       - name: Setup Flux CLI
         uses: fluxcd/flux2/action@efb8df68d7ecc2ad693d86f8472d27f6b65236ac # v2.10.2

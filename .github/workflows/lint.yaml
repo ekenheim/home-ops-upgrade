@@ -10,6 +10,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  # Pinned: yamllint is a required check, and a new release with a new
+  # default rule would turn every PR red at once.
+  # renovate: datasource=pypi depName=yamllint
+  YAMLLINT_VERSION: 1.38.0
+
 jobs:
   actionlint:
     name: actionlint
@@ -35,7 +41,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install yamllint
-        run: pip install --quiet yamllint
+        run: pip install --quiet "yamllint==${YAMLLINT_VERSION}"
 
       - name: Run yamllint
         run: yamllint -c .yamllint.yaml -s .

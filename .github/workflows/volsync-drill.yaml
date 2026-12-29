@@ -24,6 +24,9 @@ jobs:
   drill:
     name: Restore overseerr from backup
     runs-on: gha-runner-scale-set
+    # The wait below gives up after TIMEOUT_SECONDS; this covers a kubectl
+    # call that hangs, which would otherwise hold the runner for 6 hours.
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

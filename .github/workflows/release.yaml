@@ -1,62 +1,104 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+# Cuts a calendar tag (YYYY.M.patch) on main and its GitHub release on the
+# first of each month.
+#
+# Until 2026-12 this was two workflows: Tag pushed the tag with the bot App's
+# token, and that push started Release. `gh release create` makes the tag
+# itself, so one job with the default token does both.
+#
+# The notes are generated first and cut to fit: GitHub rejects a release body
+# over 125,000 characters, which failed 2026.11.0 and 2026.12.0 when
+# .github/release.yaml did not yet keep Renovate's PRs out of the notes.
 name: Release
 
 on:
-  push:
-    tags:
-      - "*.*.*"
+  schedule:
+    - cron: "0 0 1 * *"
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to release (for backfill/retry)
-        required: true
+        description: Existing tag to release (backfill or retry). Leave empty to cut the next tag from main.
+        required: false
         type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:
   release:
-    name: Create GitHub Release
+    name: Tag and release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Determine tag
-        id: tag
-        shell: bash
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "value=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Verify tag exists (manual runs)
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        shell: bash
-        run: |
-          git ls-remote --exit-code --tags \
-            "https://github.com/${{ github.repository }}.git" \
-            "refs/tags/${{ steps.tag.outputs.value }}"
-
-      - name: Create release if missing
+      - name: Create release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          tag="${{ steps.tag.outputs.value }}"
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
 
-          if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "Release for tag $tag already exists. Skipping."
+          if [ -n "$INPUT_TAG" ]; then
+            tag="$INPUT_TAG"
+            if ! gh api "repos/${repo}/git/ref/tags/${tag}" --silent; then
+              echo "::error::Tag ${tag} does not exist"
+              exit 1
+            fi
+            new_tag=
+          else
+            if [ "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]; then
+              echo "::error::A new tag is only cut from ${DEFAULT_BRANCH}, not ${GITHUB_REF_NAME}"
+              exit 1
+            fi
+            month="$(date -u +%Y.%-m)"
+            last="$(gh api "repos/${repo}/git/matching-refs/tags/${month}." \
+                --jq '[.[].ref | split(".") | last | tonumber?] | max // -1')"
+            tag="${month}.$((last + 1))"
+            new_tag=1
+          fi
+          echo "Tag: ${tag}"
+
+          if gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
+            echo "Release ${tag} already exists. Skipping."
             exit 0
           fi
 
-          gh release create "$tag" \
-            --repo "${{ github.repository }}" \
-            --title "$tag" \
-            --generate-notes
+          # The calendar tag just below this one, so the notes cover one
+          # month whether or not the earlier tag ever got a release.
+          prev="$(gh api --paginate "repos/${repo}/tags?per_page=100" --jq '.[].name' \
+              | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
+              | { cat; echo "$tag"; } \
+              | sort -Vu \
+              | grep -B1 -Fx "$tag" \
+              | head -n -1)"
+          echo "Previous tag: ${prev:-none}"
+
+          args=(-f "tag_name=${tag}")
+          if [ -n "$new_tag" ]; then args+=(-f "target_commitish=${GITHUB_SHA}"); fi
+          if [ -n "$prev" ]; then args+=(-f "previous_tag_name=${prev}"); fi
+          gh api "repos/${repo}/releases/generate-notes" "${args[@]}" --jq .body > notes.md
+
+          # Bytes, not characters: a byte count is never the smaller of the
+          # two, so this stays under the limit. The cut drops the last,
+          # possibly partial, line and keeps the compare link.
+          limit=120000
+          if [ "$(wc -c < notes.md)" -gt "$limit" ]; then
+            footer="$(grep -F '**Full Changelog**' notes.md | tail -n 1 || true)"
+            head -c "$limit" notes.md | LC_ALL=C sed '$d' > notes.cut
+            {
+              cat notes.cut
+              printf '\n_Notes cut short: GitHub caps a release body at 125,000 characters._\n\n%s\n' "$footer"
+            } > notes.md
+            echo "::warning::Release notes for ${tag} were cut to ${limit} bytes"
+          fi
+
+          create=(--repo "$repo" --title "$tag" --notes-file notes.md)
+          if [ -n "$new_tag" ]; then create+=(--target "$GITHUB_SHA"); fi
+          gh release create "$tag" "${create[@]}"

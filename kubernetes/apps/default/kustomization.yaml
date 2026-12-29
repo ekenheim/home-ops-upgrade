@@ -8,6 +8,7 @@ resources:
   #- ./homepage/ks.yaml
   - ./misc-gatus/ks.yaml
   - ./misc-ingress/ks.yaml
+  - ./matter-hub/ks.yaml
   - ./mosquitto/ks.yaml
   - ./music-assistant/ks.yaml
   - ./opengym/ks.yaml

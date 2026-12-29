@@ -1,0 +1,132 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app matter-hub
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.5.2
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  dependsOn:
+    - name: rook-ceph-cluster
+      namespace: rook-ceph
+    - name: volsync
+      namespace: storage
+  values:
+    # Home Assistant Matter Hub: publishes chosen Home Assistant entities as a
+    # Matter bridge, so Google Home can control them locally and without a
+    # Home Assistant Link subscription. Which entities are exposed is set in
+    # its web UI and stored on the PVC, not in Git.
+    controllers:
+      matter-hub:
+        # One Matter identity, one RWO volume, fixed host ports.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # Matter needs mDNS and IPv6 on the LAN itself, as Music Assistant
+          # does. Google's speakers must reach this node over IPv6: across
+          # VLANs that takes ULA (fd..) prefixes and mDNS forwarding in UniFi.
+          hostNetwork: true
+          # hostNetwork pods otherwise skip cluster DNS, and the Home
+          # Assistant URL below is a cluster name.
+          dnsPolicy: ClusterFirstWithHostNet
+        containers:
+          app:
+            image:
+              repository: ghcr.io/riddix/home-assistant-matter-hub
+              tag: 2.2.0
+            env:
+              TZ: ${TIMEZONE}
+              HOME: /tmp
+              HAMH_HOME_ASSISTANT_URL: http://home-assistant-app.default.svc.cluster.local:8123
+              HAMH_LOG_LEVEL: info
+              HAMH_HTTP_PORT: &port 8482
+              # The app rejects public host names that are not listed here.
+              HAMH_HTTP_ALLOWED_HOSTS: matter-hub.${SECRET_DOMAIN}
+              HAMH_HTTP_AUTH_USERNAME: admin
+            envFrom:
+              - secretRef:
+                  name: matter-hub-secret
+              - secretRef:
+                  name: matter-hub-login
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health/live
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health/live
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 60
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 50m
+                memory: 384Mi
+              limits:
+                # The image sizes its Node heap to half of this.
+                memory: 1Gi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 568
+        runAsGroup: 568
+        fsGroup: 568
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      data:
+        existingClaim: *app
+        globalMounts:
+          - path: /data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

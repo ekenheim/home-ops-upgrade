@@ -46,6 +46,10 @@ spec:
           # hostNetwork pods otherwise skip cluster DNS, and the Home
           # Assistant URL below is a cluster name.
           dnsPolicy: ClusterFirstWithHostNet
+          # bond0 (below) is worker3's LAN interface; the control-plane nodes have
+          # no such name, and mDNS does not start when it is missing.
+          nodeSelector:
+            kubernetes.io/hostname: worker3
         containers:
           app:
             image:
@@ -60,6 +64,10 @@ spec:
               # The app rejects public host names that are not listed here.
               HAMH_HTTP_ALLOWED_HOSTS: matter-hub.${SECRET_DOMAIN}
               HAMH_HTTP_AUTH_USERNAME: admin
+              # Announce on the LAN only. Without this the app watches every pod
+              # interface on the node, and each pod start or stop makes it withdraw
+              # and republish its Matter service.
+              HAMH_MDNS_NETWORK_INTERFACE: bond0
             envFrom:
               - secretRef:
                   name: matter-hub-secret

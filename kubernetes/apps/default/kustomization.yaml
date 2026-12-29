@@ -15,7 +15,9 @@ resources:
   #- ./memos/ks.yaml
   - ./it-tools/ks.yaml
   - ./opennutrition/ks.yaml
-  - ./open-wearables/ks.yaml
+  # Off since 2026-12-29 (owner): it never started, the Bitwarden item
+  # `open-wearables` does not exist. Create it before re-enabling.
+  #- ./open-wearables/ks.yaml
   - ./outline/ks.yaml
   - ./paperless/ks.yaml
   - ./paperless-gpt/ks.yaml

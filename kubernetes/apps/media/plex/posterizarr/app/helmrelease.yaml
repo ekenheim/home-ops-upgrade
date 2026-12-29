@@ -60,15 +60,25 @@ spec:
             # (NAS reboot, share recreation), the existing kernel mount handle
             # for /config/watcher dies with ESTALE and the watcher loop silently
             # stops processing trigger files. test -d returns non-zero on ESTALE,
-            # so 3 consecutive failures restart the container, which remounts
-            # cleanly against the current inode.
+            # so 3 consecutive failures restart the container. kubelet then
+            # prepares each subPath again; a mount that is still stale fails
+            # with "failed to prepare subPath", and kube-tools/nfs-stale-watchdog
+            # deletes the pod, which gets fresh mounts.
+            #
+            # The assets mounts are checked as well: they go stale without
+            # /config/watcher. On 2026-12-29 /assets went stale after the 03:00
+            # run and every run for 16 h exited with "Perm issues on /assets",
+            # while the pod stayed Ready because only the watcher was probed.
             probes:
               liveness:
                 enabled: true
                 custom: true
                 spec:
                   exec:
-                    command: ["/bin/sh", "-c", "test -d /config/watcher"]
+                    command:
+                      - /bin/sh
+                      - -c
+                      - test -d /config/watcher && test -d /assets && test -d /manualassets && test -d /assetsbackup
                   initialDelaySeconds: 60
                   periodSeconds: 60
                   timeoutSeconds: 10
@@ -159,11 +169,16 @@ spec:
         - path: /manualassets
           subPath: Media/ppm/assets/manualassets
       assetsbackup:
+        # Beside the assets folder, not inside it. AssetCleanup removes every
+        # empty directory under /assets at the end of a full run, so the old
+        # Media/ppm/assets/assetsbackup was deleted by Posterizarr itself (it
+        # is empty until a backup run) and this mount went stale after the
+        # first full run of every pod.
         type: nfs
         server: ${NAS_IP:=temp}
         path: ${SECRET_NFS_DATA:=temp}
         globalMounts:
         - path: /assetsbackup
-          subPath: Media/ppm/assets/assetsbackup
+          subPath: Media/ppm/assetsbackup
 
 

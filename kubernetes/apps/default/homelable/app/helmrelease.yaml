@@ -111,6 +111,18 @@ spec:
               UNIFI_PORT: "443"
               UNIFI_SITE: default
               UNIFI_VERIFY_TLS: "false"
+              # Unraid import: the NAS, its Docker containers and its VMs over
+              # the Unraid GraphQL API (built in from Unraid 7.2). The NAS web
+              # UI answers plain HTTP on 80 (the `nas` route in
+              # default/misc-ingress points there), so HTTPS is off and the
+              # API key crosses the LAN unencrypted. The key comes from
+              # homelable-imports.
+              UNRAID_HOST: ${NAS_IP}
+              UNRAID_USE_HTTPS: "false"
+              UNRAID_VERIFY_TLS: "false"
+              # Tailscale import: the tailnet's device list from
+              # api.tailscale.com. Nothing to set here; the read-only OAuth
+              # client comes from homelable-imports.
             envFrom:
               - secretRef:
                   name: homelable-secret
@@ -120,6 +132,12 @@ spec:
                   name: homelable-mqtt
               - secretRef:
                   name: homelable-unifi
+              # Optional: until the `homelable` item exists in Bitwarden the
+              # Secret is missing, and the pod must still start. The two
+              # imports just stay "not configured" in Settings.
+              - secretRef:
+                  name: homelable-imports
+                  optional: true
             probes:
               liveness: &backendprobe
                 enabled: true

@@ -7,7 +7,7 @@
 #
 # A DENY list, not an allow list, on purpose: workflows legitimately need
 # the internet (GitHub, registries), the Kubernetes API (schemas,
-# volsync-drill), the NAS (nas-restart) and LiteLLM (AI PR review), and an
+# volsync-drill) and LiteLLM (AI PR review), and an
 # allow list would silently break whichever one it forgot.
 # enableDefaultDeny=false keeps everything not listed below as it is today.
 apiVersion: cilium.io/v2

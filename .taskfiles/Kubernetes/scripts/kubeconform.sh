@@ -69,16 +69,38 @@ if [[ -z $ok ]]; then
 fi
 rm -f canary.headers canary.json
 
+# A schema download that fails is retried here. raw.githubusercontent.com
+# (the default location and the datree catalog) sometimes turns away
+# GitHub's runners, and kubeconform gives up after 3 quick attempts of its
+# own: 8 of 300 CI runs in late 2026-12 failed that way, none on a manifest.
+# Schemas already downloaded stay in -cache, so each pass has less to fetch.
+# A run whose only errors are invalid manifests is not retried.
+cache="${work}/.schema-cache"
+mkdir "$cache"
+
 # KUBECONFORM_DEBUG (set by the workflow) logs, per kind, which location
 # served the schema and which answered 404.
 echo "Validating $(echo "$files" | wc -l) files"
-echo "$files" | xargs kubeconform \
-  -strict \
-  -ignore-missing-schemas \
-  ${KUBECONFORM_DEBUG:+-debug} \
-  -schema-location default \
-  -schema-location "${schema_host}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
-  -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-  -skip 'Plan' \
-  -summary \
-  -output pretty
+attempts=3
+for attempt in $(seq "$attempts"); do
+  rc=0
+  echo "$files" | xargs kubeconform \
+    -strict \
+    -ignore-missing-schemas \
+    ${KUBECONFORM_DEBUG:+-debug} \
+    -cache "$cache" \
+    -schema-location default \
+    -schema-location "${schema_host}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
+    -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+    -skip 'Plan' \
+    -summary \
+    -output pretty 2>&1 | tee kubeconform.log || rc=$?
+  if [[ $rc -eq 0 ]]; then
+    exit 0
+  fi
+  if [[ $attempt -eq $attempts ]] || ! grep -q 'failed downloading schema' kubeconform.log; then
+    exit "$rc"
+  fi
+  echo "::warning::A schema download failed (attempt ${attempt}/${attempts}); retrying in 45 s"
+  sleep 45
+done

@@ -1,4 +1,8 @@
 changelog:
   exclude:
+    # Renovate's PRs. GitHub matches the full login, so an App needs its
+    # "[bot]" suffix: the bare name left every Renovate PR in the notes.
     authors:
       - mini-smurf-cluster
+      - mini-smurf-cluster[bot]
+      - renovate[bot]

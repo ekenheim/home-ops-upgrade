@@ -21,6 +21,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # See the script: remote kustomize resources are downloaded once, with
+      # the job's token, instead of anonymously on every build.
+      - name: Fetch remote kustomize resources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/fetch-remote-resources.sh .
+
       # Every past failure of this job was an upstream fetch (`helm repo
       # update` against a chart repo, a ghcr.io blob reset), not the PR, so
       # one retry before the required check goes red.
@@ -58,6 +65,12 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: default
+
+      # The PR's copy of the script, for both checkouts.
+      - name: Fetch remote kustomize resources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash pull/.github/scripts/fetch-remote-resources.sh pull default
 
       - name: Run flux-local diff
         uses: docker://ghcr.io/allenporter/flux-local:v8.4.0@sha256:c0be852e30f299ce6a220cc992b0c21a2a0b0684cc17713b9d718e18d9c8beff

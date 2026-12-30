@@ -26,7 +26,9 @@ spec:
     controllers:
       minio:
         labels:
-          # Restarted by the nas-restart workflow, like the other NFS apps.
+          # Marks the apps that mount the NAS, to find them after a NAS restart:
+          # `kubectl get deploy -A -l nfsMount=true`. nfs-stale-watchdog
+          # recreates single stale pods on its own.
           nfsMount: "true"
         annotations:
           reloader.stakater.com/auto: "true"

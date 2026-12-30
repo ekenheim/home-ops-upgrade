@@ -5,9 +5,10 @@
 # Tailscale browsers). They reach envoy-external's LAN address through UniFi DNS,
 # so they arrive from a pod, node or LAN address. Private ranges only: LAN,
 # Tailscale (the subnet router SNATs into these; the 100.64.0.0/10 entry covers a
-# client that arrives un-SNATed) and pods. Internet visitors come through
-# cloudflared, whose X-Forwarded-For is trusted, so they keep their public address
-# and get a 403. Owner decision 2026-10-22.
+# client that arrives un-SNATed) and pods. The name is not in Cloudflare (the
+# public-dns label in helmrelease.yaml, owner decision 2026-12-30). A visitor who
+# still came through cloudflared, whose X-Forwarded-For is trusted, would keep
+# their public address and get a 403. Owner decision 2026-10-22.
 # yaml-language-server: $schema=https://kube-schemas.pages.dev/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy

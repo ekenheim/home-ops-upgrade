@@ -6,7 +6,7 @@ resources:
   # Pre Flux-Kustomizations
   - ./namespace.yaml
   # Flux-Kustomizations
-  # Off since 2026-11-09 (owner, for now). blog.ekenhome.se goes away with it;
-  # preview/ keeps running.
-  #- ./talos-and-tensors/ks.yaml
+  # Was off from 2026-11-09 to 2026-12-30; commenting it out removes
+  # blog.ekenhome.se and leaves preview/ running.
+  - ./talos-and-tensors/ks.yaml
   - ./preview/ks.yaml

@@ -29,6 +29,10 @@ servers:
           # envoy-internal. Pods (the banditweb runners push here) must not
           # resolve through public DNS; Harbor has no public route.
           192.168.50.155 harbor.${SECRET_DOMAIN}
+          # envoy-external. s3 has no public record either. Without this pin, pods
+          # got the public answer for minutes after a UniFi DNS write, and
+          # pgBackRest was refused with 403 (2026-12-06, 12-12 and 12-30).
+          192.168.50.156 s3.${SECRET_DOMAIN}
           fallthrough
       - name: kubernetes
         parameters: cluster.local in-addr.arpa ip6.arpa

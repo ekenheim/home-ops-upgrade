@@ -133,7 +133,11 @@ spec:
                 port: 9001
       # On envoy-external for its LAN address, which every in-cluster S3 client
       # already resolves; private-CIDR only (securitypolicy.yaml), no internet.
+      # The label keeps s3 out of Cloudflare (labelFilter in
+      # network/external-dns/cloudflare); LAN DNS still publishes it.
       api:
+        labels:
+          public-dns: "false"
         hostnames: ["s3.${SECRET_DOMAIN}"]
         parentRefs:
           - name: envoy-external

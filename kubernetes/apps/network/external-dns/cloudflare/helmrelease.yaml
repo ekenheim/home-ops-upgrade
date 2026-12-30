@@ -58,6 +58,10 @@ spec:
       - --gateway-name=envoy-external
       - --ignore-ingress-tls-spec
       - --ingress-class=external
+    # Leaves out a route labelled public-dns: "false", so an app can sit on
+    # envoy-external for the LAN without a public record. Objects without the
+    # label still match.
+    labelFilter: public-dns!=false
     policy: sync
     sources: ["crd", "ingress", "gateway-httproute"]
     txtPrefix: k8s.

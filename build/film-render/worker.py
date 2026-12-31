@@ -10,7 +10,13 @@ WORK_DIR/NAME/              the film being made. A run that was cut short goes o
 RENDER_DEVICE=cpu renders on the processor. RENDER_DEVICE=gpu wants an NVIDIA
 card and stops at once if there is none, instead of quietly taking ten hours.
 The film's own scripts pick the card by themselves when the pod has one.
+
+The NAS can forget a folder that nobody touched for some minutes, and answers
+"stale file handle" from then on. So the folders are looked at every minute, and
+if the NAS is lost anyway, the run stops without blaming the film: the package
+and the pictures stay, and the next run, in a new pod, only has to save.
 """
+import errno
 import hashlib
 import json
 import os
@@ -19,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 import zipfile
 from pathlib import Path
@@ -28,6 +35,23 @@ WORK = Path(os.environ.get("WORK_DIR", "/work"))
 DEVICE = os.environ.get("RENDER_DEVICE", "cpu")
 SETTLE = int(os.environ.get("SETTLE_SECONDS", 60))
 IN, DONE, FAILED = NAS / "incoming", NAS / "done", NAS / "failed"
+
+
+LOST = {errno.ESTALE, errno.EIO, errno.ETIMEDOUT, errno.ENOTCONN, errno.EHOSTDOWN}
+
+
+def nas_lost(e):
+    return isinstance(e, OSError) and e.errno in LOST
+
+
+def keep_awake():
+    while True:
+        for d in (NAS, IN, DONE, FAILED):
+            try:
+                os.listdir(d)
+            except OSError as e:
+                say("NAS:", repr(e))
+        time.sleep(60)
 
 
 def say(*a):
@@ -151,7 +175,9 @@ def film(package):
     out = o / f"{ep}-paper.mp4"
     if p.wait() or not out.exists():
         raise RuntimeError(f"render_paper.py ended with {p.returncode}")
-    target = free(DONE / name)
+    final = free(DONE / name)
+    target = DONE / f".{name}.part"  # gets its real name when everything is in it
+    shutil.rmtree(target, ignore_errors=True)
     save_logs(o, target)
     for kept in sorted(o.glob("render-paper/*.kept")):
         tar = o / f"{kept.name}.tar"
@@ -160,7 +186,8 @@ def film(package):
         put(tar, target / "kept" / tar.name)
         tar.unlink()
     put(out, target / f"{name}.mp4")
-    os.replace(package, target / package.name)
+    os.replace(target, final)
+    os.replace(package, final / package.name)
     shutil.rmtree(folder)
     say("DONE", name, f"{(time.time() - t0) / 60:.0f} minutes")
 
@@ -175,12 +202,16 @@ def main():
         status(state="stopped", error="RENDER_DEVICE is gpu, but Blender sees no NVIDIA card")
         say("RENDER_DEVICE is gpu, but Blender sees no NVIDIA card")
         return 1
+    threading.Thread(target=keep_awake, daemon=True).start()
     bad = 0
     while packages := waiting():
         p = packages[0]
         try:
             film(p)
         except Exception as e:
+            if nas_lost(e):
+                say("LOST THE NAS", p.stem, repr(e), "- the next run goes on from here")
+                return 1
             bad += 1
             say("FAILED", p.stem, repr(e))
             target = free(FAILED / p.stem)

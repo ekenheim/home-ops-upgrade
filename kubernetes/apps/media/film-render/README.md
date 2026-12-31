@@ -15,6 +15,8 @@ NAS to a finished film on the NAS. Nothing depends on the PC while it runs.
 - A package is the same zip as on the PC: `engine/` and one film folder.
 - A zip that is not complete, or was changed in the last minute, is left alone in `incoming/`.
 - A run that is cut short (a reboot, an update) goes on with the chapter it was on.
+- If the NAS is lost ("stale file handle"), the package stays in `incoming/`, the
+  pictures stay in `/work`, and the next run only has to save the film.
 - Nothing is written over: a second package with the same name gets the time added to its folder.
 - **Re-timed films:** `reuse.json` names the earlier version, for example
   `{"from": "pre4"}`. Its `done/pre4/kept` is used, and only what changed is
@@ -28,9 +30,11 @@ for user 568, like the folders of the *arr apps.
 
 ## Speed
 
-A film is about 3,000 pictures. Measured on worker3 on 2026-12-31 with 8
-threads: 12.4 s a picture, about 10 hours a film. This job may use 12 threads
-when nothing else wants them. The picture is the same as from the PC's card.
+A film is about 3,000 pictures. The first whole one, Preschool 4 on worker3 on
+2026-12-31 with 12 threads, took 6 hours and 47 minutes, 8 s a picture. The
+picture is the same as from the PC's card. Outlines that overlap at the same
+height came out black on the processor; `build/film-render/overlaps.py` lifts
+them apart.
 
 ## The GPU switch
 

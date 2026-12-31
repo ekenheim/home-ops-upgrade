@@ -13,7 +13,7 @@ COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY blender /usr/local/bin/blender
-COPY worker.py /app/
+COPY worker.py overlaps.py /app/
 RUN chmod 755 /usr/local/bin/blender
 
 # Fails the build if a library is missing or Cycles cannot make a picture.

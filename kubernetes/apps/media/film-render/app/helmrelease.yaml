@@ -1,0 +1,119 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+#
+# Renders film packages from the NAS with Blender: see ../README.md. On the
+# processor for now; the GPU switch is in ./kustomization.yaml.
+#
+# To stop it: kubectl -n media patch cronjob film-render -p '{"spec":{"suspend":true}}'
+# and delete the running job. The film goes on where it was when it starts again.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app film-render
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.5.2
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 568
+        runAsGroup: 568
+        fsGroup: 568
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+      # A film takes hours. Keep it off the control plane, whose nodes are small
+      # and run etcd. worker4 is tainted for the LLMs, so in practice: worker3.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+    controllers:
+      film-render:
+        type: cronjob
+        cronjob:
+          # Looks for new packages; a run renders all that wait, one by one.
+          schedule: "*/15 * * * *"
+          concurrencyPolicy: Forbid
+          backoffLimit: 0
+          successfulJobsHistory: 1
+          failedJobsHistory: 3
+          ttlSecondsAfterFinished: 86400
+        pod:
+          annotations:
+            # The descheduler would move the pod in the middle of a film.
+            descheduler.alpha.kubernetes.io/evict: "false"
+          restartPolicy: Never
+        containers:
+          app:
+            image:
+              repository: ghcr.io/ekenheim/film-render
+              tag: 5.3.1@sha256:57e5c2ce0922271efdd75062a9e9e18a1093a79853863cf549220144dc3871e4
+            env:
+              TZ: ${TIMEZONE}
+              NAS_DIR: /nas
+              WORK_DIR: /work
+              HOME: /tmp
+              RENDER_DEVICE: cpu
+              # Keep equal to the CPU limit below.
+              RENDER_THREADS: "12"
+              # Chapters rendered at the same time.
+              JOBS: "1"
+              # Stretches of the final cut made at the same time.
+              CUTS: "4"
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                # Low on purpose: when worker3 is busy the other apps go first.
+                cpu: "4"
+                memory: 4Gi
+              limits:
+                cpu: "12"
+                memory: 12Gi
+    # A package brings Python that runs here, and anyone on the LAN can write to
+    # the share. The pod needs no network at all: the node mounts the NAS.
+    networkpolicies:
+      deny-all:
+        controller: *app
+        policyTypes: ["Ingress", "Egress"]
+        rules:
+          ingress: []
+          egress: []
+    persistence:
+      work:
+        existingClaim: *app
+        globalMounts:
+          - path: /work
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      nas:
+        type: nfs
+        server: ${NAS_IP:=temp}
+        path: ${SECRET_NFS_DATA:=temp}
+        globalMounts:
+          - path: /nas
+            subPath: Media/film-render

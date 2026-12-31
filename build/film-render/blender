@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Stands in for the `blender` command, on top of the bpy module from PyPI.
+
+Takes the part of Blender's command line that the film packages use:
+    blender -b --factory-startup [FILE.blend] --python SCRIPT -- ARGS...
+RENDER_THREADS caps the processor threads. Without it Blender starts one per
+core of the node, far more than the pod may use, and is throttled.
+"""
+import os
+import runpy
+import sys
+
+args = sys.argv[1:]
+own = args[: args.index("--")] if "--" in args else args
+blend = next((a for a in own if a.endswith(".blend")), None)
+script = own[own.index("--python") + 1]
+
+import bpy  # noqa: E402  (slow, so only once the arguments are known to be fine)
+
+if blend:
+    bpy.ops.wm.open_mainfile(filepath=os.path.abspath(blend))
+if threads := int(os.environ.get("RENDER_THREADS", 0)):
+    for scene in bpy.data.scenes:
+        scene.render.threads_mode = "FIXED"
+        scene.render.threads = threads
+runpy.run_path(script, run_name="__main__")

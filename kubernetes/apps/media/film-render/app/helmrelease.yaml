@@ -67,7 +67,7 @@ spec:
           app:
             image:
               repository: ghcr.io/ekenheim/film-render
-              tag: 5.3.1@sha256:cd74b70a2be14216ab3fb1507772803fa6a9be91a11f5c73724468f48359874f
+              tag: 5.3.1@sha256:955563bf4264beae490032193b2a01cb1bcd4051043415286972d387f37f10e1
             env:
               TZ: ${TIMEZONE}
               NAS_DIR: /nas

@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+#
+# Moves film-render from the processor to an NVIDIA card. Switched on in
+# ../app/kustomization.yaml. `nvidia.com/gpu` places the pod on the node with
+# the card; RENDER_DEVICE=gpu makes the job stop if Blender cannot see it.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      kind: HelmRelease
+      name: film-render
+    patch: |-
+      apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      metadata:
+        name: film-render
+      spec:
+        values:
+          defaultPodOptions:
+            runtimeClassName: nvidia
+          controllers:
+            film-render:
+              containers:
+                app:
+                  env:
+                    RENDER_DEVICE: gpu
+                    # Two chapters at a time share one card, as on the PC.
+                    JOBS: "2"
+                    NVIDIA_DRIVER_CAPABILITIES: all
+                  resources:
+                    limits:
+                      nvidia.com/gpu: 1

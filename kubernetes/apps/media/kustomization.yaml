@@ -17,3 +17,5 @@ resources:
   #- ./wizarr/ks.yaml
   - ./dispatcharr/ks.yaml
   #- ./ersatztv/ks.yaml
+  # Renders video films with Blender, on the processor until there is a GPU.
+  - ./film-render/ks.yaml

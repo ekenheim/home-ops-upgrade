@@ -13,6 +13,7 @@ NAS to a finished film on the NAS. Nothing depends on the PC while it runs.
 | `status.json` | What is happening now. |
 
 - A package is the same zip as on the PC: `engine/` and one film folder.
+- A zip that is not complete, or was changed in the last minute, is left alone in `incoming/`.
 - A run that is cut short (a reboot, an update) goes on with the chapter it was on.
 - Nothing is written over: a second package with the same name gets the time added to its folder.
 - **Re-timed films:** `reuse.json` names the earlier version, for example

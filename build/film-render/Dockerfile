@@ -1,6 +1,6 @@
 # Renders the paper films with Blender, on a processor or an NVIDIA card: see
 # kubernetes/apps/media/film-render/README.md.
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 # ffmpeg for the clips and the final cut; the rest are the libraries that the
 # bpy wheel links to but does not bring.
